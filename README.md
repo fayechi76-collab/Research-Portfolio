@@ -1,6 +1,6 @@
 # Yawen Chi: quantitative evidence synthesis · Research portfolio
 
-**Live page:** https://fayechi76-collab.github.io/PhD-Research-Portfolio/ (interactive Mechanism Evidence Atlas with live filters)
+**Live page:** https://fayechi76-collab.github.io/Research-Portfolio/ (interactive Mechanism Evidence Atlas with live filters)
 
 Physician, Dr. med. univ. (MBBS 1999; recognised by the Medical University of Vienna, 2026). I built an AI-assisted workflow to organise neuropsychiatric literature by proposed mechanism and study design. The portfolio shows where research is concentrated and helps identify questions for closer review.
 
