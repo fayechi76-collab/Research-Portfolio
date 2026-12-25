@@ -6,3 +6,5 @@
 .hm td.cell:hover{outline:2px solid #b45309}
 .ybars{display:flex;align-items:flex-end;gap:4px;height:170px;padding-bottom:18px}.ybars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
 .ybars i{display:block;width:100%;background:#0f766e;opacity:.8;border-radius:3px 3px 0 0}.ybars span{position:absolute;bottom:-17px;font-size:11px;color:#667}
+
+html[lang^="zh"] .hm th span{transform:none!important;writing-mode:vertical-rl;text-orientation:upright;letter-spacing:1px}html[lang^="zh"] .hm th{height:auto;padding:10px 0}
