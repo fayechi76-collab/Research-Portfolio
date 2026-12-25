@@ -13,11 +13,11 @@ $('#intro').textContent=t('按机制名称或同义词检索，也可组合筛�
 $('footer a').textContent=t('联系作者索取文献链接 ↗','Request article links from the author ↗');
 document.querySelectorAll('label span').forEach((s,i)=>s.textContent=t(['机制关键词','疾病','机制','研究方法','发表年份'],['Mechanism keyword','Disorder','Mechanism','Study method','Year'])[i]);
 $('button').textContent=t('搜索','Search');$('button[type=reset]').textContent=t('清空','Clear');
-if(!D){$('strong').textContent=t('数据加载失败，请刷新。','Data unavailable. Reload to retry.')}else{
+if(!D){$('strong[role=status]').textContent=t('数据加载失败，请刷新。','Data unavailable. Reload to retry.')}else{
 const name=x=>x?.[Z?'zh':'en']||x?.en||'—',ds=D.dictionary.diseases,gs=D.dictionary.groups,names=new Map(D.nodes.map(n=>[n.id,name(n)]));
 function options(s,a){$(s).add(new Option(t('全部','All'),''));a.forEach(([v,l])=>$(s).add(new Option(l,v)))}
 options('#d',ds.map((x,i)=>[i,name(x)]));options('#m',gs.map((x,i)=>[i+1,name(x)]));options('#n',D.nodes.map(x=>[x.id,name(x)]));options('#y',[...new Set(D.records.map(r=>r.year).filter(Boolean))].sort((a,b)=>b-a).map(y=>[y,y]));
-let hits=[],page=0;const status=$('strong'),out=$('section'),pages=$('#pages');
+let hits=[],page=0;const status=$('strong[role=status]'),out=$('section'),pages=$('#pages');
 function clear(){hits=[];out.replaceChildren();pages.replaceChildren();status.textContent=t('可检索匿名记录 ','Anonymous records available · ')+D.records.length.toLocaleString()}
 function draw(){out.replaceChildren();pages.replaceChildren();status.textContent=hits.length?t('匹配记录 ','Matching records · ')+hits.length.toLocaleString()+' · '+(page*12+1)+'–'+Math.min(page*12+12,hits.length):t('未找到记录，请减少筛选条件。','No matches. Try fewer filters.');
 hits.slice(page*12,page*12+12).forEach(i=>{const r=D.records[i],el=document.createElement('details'),s=document.createElement('summary');s.textContent='#'+(i+1)+' · '+(r.year||'—')+' · '+(r.nodes.map(k=>names.get(k)).filter(Boolean)[0]||t('未分类','Unclassified'));el.append(s);
