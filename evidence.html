@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Explore the evidence · Yawen Chi</title>
+<style>*{box-sizing:border-box}body{margin:auto;padding:28px 5%;max-width:1080px;background:#f6f7f3;color:#14383b;font:16px/1.55 system-ui}a{color:#075e5a}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font:normal clamp(34px,5vw,54px) Georgia,serif;margin:36px 0 8px}form{background:white;border:1px solid #c1d5ce;border-radius:16px;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin:26px 0}label{min-width:0;font-weight:600}select,input,button{font:inherit;padding:10px;border:1px solid #abc4bf;border-radius:8px;background:white;color:inherit}select,input{width:100%;margin-top:5px}button,summary{cursor:pointer}button[type=submit]{background:#114f51;color:white;padding-inline:24px}button:disabled{opacity:.45}details{margin:10px 0;background:white;border-radius:10px;padding:16px}summary{font-weight:600}p{max-width:78ch}nav{justify-content:flex-start}footer{margin-top:30px;border-top:1px solid #abc4bf;padding:18px 0}strong{display:block;margin:10px 0}</style>
+<header><a id="home"></a><a id="swap"></a></header><h1></h1><div id="access" style="background:#e2f1ed;border-left:4px solid #096960;padding:13px 16px;margin:16px 0;color:#12383a;font:16px/1.55 system-ui"><b>Public view · Limited access</b><br><span>Only anonymous tags and counts are public. Article titles, DOIs, abstracts and source links are restricted.</span> <a style="color:#075b54;font-weight:650" href="mailto:fayechi76@gmail.com">Request article links ↗</a></div><script>if(location.hash==='#zh')document.querySelector('#access').outerHTML='<div style="background:#e2f1ed;border-left:4px solid #096960;padding:13px 16px;margin:16px 0;color:#12383a;font:16px/1.55 system-ui"><strong>公开版 · 访问范围</strong><br>仅展示匿名分类和统计。文献标题、DOI、摘要和原文链接未向公众开放。 <a style="color:#075b54;font-weight:650" href="mailto:fayechi76@gmail.com">联系作者索取文献链接 ↗</a></div>'</script><p id="intro"></p>
+<form><label><span></span><input id="q" type="search" placeholder="sleep, microglia…"></label><label><span></span><select id="d"></select></label><label><span></span><select id="n"></select></label><label><span></span><select id="m"></select></label><label><span></span><select id="y"></select></label><nav><button type="submit" disabled></button><button type="reset"></button></nav></form>
+<strong role="status">Loading… 正在加载</strong><section></section><nav id="pages"></nav><footer><a href="mailto:fayechi76@gmail.com"></a></footer>
+<script src="atlas/data.js"></script><script>
+const Z=location.hash==='#zh',t=(a,b)=>Z?a:b,$=s=>document.querySelector(s),D=window.MN_DATA;
+document.documentElement.lang=Z?'zh':'en';
+$('#home').href='index.html'+location.hash;$('#home').textContent=t('← 返回总览','← Overview');
+$('#swap').href=Z?'#en':'#zh';$('#swap').textContent=t('English','中文');onhashchange=()=>location.reload();
+$('h1').textContent=t('探索研究证据','Explore the evidence');
+$('#intro').textContent=t('按机制名称或同义词检索，也可组合筛选。编号仅用于当前数据版本。标签不能说明研究结论或因果关系。','Search mechanism names and synonyms or combine filters. Numbers apply to this dataset version only. Tags alone cannot establish findings or causality.');
+$('footer a').textContent=t('联系作者索取文献链接 ↗','Request article links from the author ↗');
+document.querySelectorAll('label span').forEach((s,i)=>s.textContent=t(['机制关键词','疾病','机制','研究方法','发表年份'],['Mechanism keyword','Disorder','Mechanism','Study method','Year'])[i]);
+$('button').textContent=t('搜索','Search');$('button[type=reset]').textContent=t('清空','Clear');
+if(!D){$('strong').textContent=t('数据加载失败，请刷新。','Data unavailable. Reload to retry.')}else{
+const name=x=>x?.[Z?'zh':'en']||x?.en||'—',ds=D.dictionary.diseases,gs=D.dictionary.groups,names=new Map(D.nodes.map(n=>[n.id,name(n)]));
+function options(s,a){$(s).add(new Option(t('全部','All'),''));a.forEach(([v,l])=>$(s).add(new Option(l,v)))}
+options('#d',ds.map((x,i)=>[i,name(x)]));options('#m',gs.map((x,i)=>[i+1,name(x)]));options('#n',D.nodes.map(x=>[x.id,name(x)]));options('#y',[...new Set(D.records.map(r=>r.year).filter(Boolean))].sort((a,b)=>b-a).map(y=>[y,y]));
+let hits=[],page=0;const status=$('strong'),out=$('section'),pages=$('#pages');
+function clear(){hits=[];out.replaceChildren();pages.replaceChildren();status.textContent=t('可检索匿名记录 ','Anonymous records available · ')+D.records.length.toLocaleString()}
+function draw(){out.replaceChildren();pages.replaceChildren();status.textContent=hits.length?t('匹配记录 ','Matching records · ')+hits.length.toLocaleString()+' · '+(page*12+1)+'–'+Math.min(page*12+12,hits.length):t('未找到记录，请减少筛选条件。','No matches. Try fewer filters.');
+hits.slice(page*12,page*12+12).forEach(i=>{const r=D.records[i],el=document.createElement('details'),s=document.createElement('summary');s.textContent='#'+(i+1)+' · '+(r.year||'—')+' · '+(r.nodes.map(k=>names.get(k)).filter(Boolean)[0]||t('未分类','Unclassified'));el.append(s);
+for(const [a,b] of [[t('机制','Mechanisms'),r.nodes.map(k=>names.get(k))],[t('疾病','Disorders'),r.diseases.map(k=>name(ds[k]))],[t('研究方法','Study methods'),r.groups.map(k=>name(gs[k-1]))]]){let p=document.createElement('p');p.textContent=a+' · '+(b.filter(Boolean).join(' / ')||'—');el.append(p)}
+if(r.flags&1)el.append(t('出版警示，需核查','Publication alert · verify before use'));out.append(el)});
+if(hits.length>12)for(const step of [-1,1]){let b=document.createElement('button');b.textContent=step<0?t('上一页','Previous'):t('下一页','Next');b.disabled=page+step<0||(page+step)*12>=hits.length;b.onclick=()=>{page+=step;draw();status.scrollIntoView()};pages.append(b)}}
+clear();$('button').disabled=false;$('form').onreset=clear;$('form').oninput=clear;
+$('form').onsubmit=e=>{e.preventDefault();clear();page=0;const [q,d,n,m,y]=['q','d','n','m','y'].map(k=>$('#'+k).value.trim().toLowerCase());
+const keys=new Set(D.nodes.filter(x=>[x.en,x.zh,...(x.synonyms||[])].join(' ').toLowerCase().includes(q)).map(x=>x.id));
+if(!(q||d||n||m||y)){status.textContent=t('请至少选择一项条件。','Choose at least one filter.');return}
+D.records.forEach((r,i)=>{if((!q||r.nodes.some(k=>keys.has(k)))&&(!d||r.diseases.includes(+d))&&(!n||r.nodes.some(k=>String(k).toLowerCase()===n))&&(!m||r.groups.includes(+m))&&(!y||+r.year===+y))hits.push(i)});draw()}
+}</script></html>
