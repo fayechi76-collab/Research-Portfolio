@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Explore the evidence · Yawen Chi</title>
 <style>*{box-sizing:border-box}body{margin:auto;padding:28px 5%;max-width:1080px;background:#f6f7f3;color:#14383b;font:16px/1.55 system-ui}a{color:#075e5a}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font:normal clamp(34px,5vw,54px) Georgia,serif;margin:36px 0 8px}form{background:white;border:1px solid #c1d5ce;border-radius:16px;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin:26px 0}label{min-width:0;font-weight:600}select,input,button{font:inherit;padding:10px;border:1px solid #abc4bf;border-radius:8px;background:white;color:inherit}select,input{width:100%;margin-top:5px}button,summary{cursor:pointer}button[type=submit]{background:#114f51;color:white;padding-inline:24px}button:disabled{opacity:.45}details{margin:10px 0;background:white;border-radius:10px;padding:16px}summary{font-weight:600}p{max-width:78ch}nav{justify-content:flex-start}footer{margin-top:30px;border-top:1px solid #abc4bf;padding:18px 0}strong{display:block;margin:10px 0}</style>
 <header><a id="home"></a><a id="swap"></a></header><h1></h1><div id="access" style="background:#e2f1ed;border-left:4px solid #096960;padding:13px 16px;margin:16px 0;color:#12383a;font:16px/1.55 system-ui"><b>Public view · Limited access</b><br><span>Only anonymous tags and counts are public. Article titles, DOIs, abstracts and source links are restricted.</span> <a style="color:#075b54;font-weight:650" href="mailto:fayechi76@gmail.com">Request article links ↗</a></div><script>if(location.hash==='#zh')document.querySelector('#access').outerHTML='<div style="background:#e2f1ed;border-left:4px solid #096960;padding:13px 16px;margin:16px 0;color:#12383a;font:16px/1.55 system-ui"><strong>公开版 · 访问范围</strong><br>仅展示匿名分类和统计。文献标题、DOI、摘要和原文链接未向公众开放。 <a style="color:#075b54;font-weight:650" href="mailto:fayechi76@gmail.com">联系作者索取文献链接 ↗</a></div>'</script><p id="intro"></p>
-<form><label><span></span><input id="q" type="search" placeholder="sleep, microglia…"></label><label><span></span><select id="d"></select></label><label><span></span><select id="n"></select></label><label><span></span><select id="m"></select></label><label><span></span><select id="y"></select></label><nav><button type="submit" disabled></button><button type="reset"></button></nav></form>
+<details id="reviewBox"><summary id="reviewTitle"></summary><div id="reviewPanel"></div></details><form><label><span></span><input id="q" type="search" placeholder="sleep, microglia…"></label><label><span></span><select id="d"></select></label><label><span></span><select id="n"></select></label><label><span></span><select id="m"></select></label><label><span></span><select id="y"></select></label><nav><button type="submit" disabled></button><button type="reset"></button></nav></form>
 <strong role="status">Loading… 正在加载</strong><section></section><nav id="pages"></nav><footer><a href="mailto:fayechi76@gmail.com"></a></footer>
-<script src="atlas/data.js"></script><script src="atlas/topics.js?v=2"></script><script>
+<script src="atlas/data.js"></script><script src="atlas/topics.js?v=3"></script><script>
 const Z=location.hash==='#zh',t=(a,b)=>Z?a:b,$=s=>document.querySelector(s),D=window.MN_DATA;
 document.documentElement.lang=Z?'zh':'en';
 $('#home').href='index.html'+location.hash;$('#home').textContent=t('← 返回总览','← Overview');
@@ -16,14 +16,16 @@ $('button').textContent=t('搜索','Search');$('button[type=reset]').textContent
 if(!D){$('strong[role=status]').textContent=t('数据加载失败，请刷新。','Data unavailable. Reload to retry.')}else{
 const name=x=>x?.[Z?'zh':'en']||x?.en||'—',ds=D.dictionary.diseases,gs=D.dictionary.groups,names=new Map(D.nodes.map(n=>[n.id,name(n)]));
 function options(s,a){$(s).add(new Option(t('全部','All'),''));a.forEach(([v,l])=>$(s).add(new Option(l,v)))}
-options('#d',ds.map((x,i)=>[i,name(x)]));options('#m',gs.map((x,i)=>[i+1,name(x)]));const {layer,fields,links}=window.AtlasTopics;
+options('#d',ds.map((x,i)=>[i,name(x)]));options('#m',gs.map((x,i)=>[i+1,name(x)]));const {layer,fields,links,review}=window.AtlasTopics;
+$('#reviewTitle').textContent=t('独立证据筛选 · 测量方法 › 生物标志物、干预、神经自身免疫','Filter evidence · Measurement methods › Biomarkers, intervention, neuronal autoimmunity');
+review($('#reviewPanel'),Z,'bio');$('#reviewBox').open=true;
 for(const [key,label] of Object.entries({core:t('核心领域及节点','Core topics'),exposure:t('暴露','Exposure'),clinical:t('临床表型与病程','Clinical trajectories'),intervention:t('干预','Intervention'),legacy:t('历史混合标签 · 待复核','Legacy mixed tags · review needed')})){
  const g=document.createElement('optgroup');g.label=label;
  for(const x of D.nodes.filter(n=>layer(n.id)===key))g.append(new Option((links.has(x.id)?'◎ ':'')+name(x),x.id));
  $('#n').append(g)
 }
 $('#n').prepend(new Option(t('全部','All'),'',true,true));$('#n').selectedIndex=0;
-$('#intro').append(t(' ◎ 表示跨领域节点。旧 M18、M19 仅用于追溯。',' ◎ marks cross-domain nodes. M18 and M19 are historical labels.'));options('#y',[...new Set(D.records.map(r=>r.year).filter(Boolean))].sort((a,b)=>b-a).map(y=>[y,y]));
+$('#intro').append(t(' ◎ 表示主题有跨领域证据，不代表该条文献已核读。旧 M18、M19 仅用于追溯。',' ◎ marks supported topics, not verified individual papers. M18 and M19 are historical labels.'));options('#y',[...new Set(D.records.map(r=>r.year).filter(Boolean))].sort((a,b)=>b-a).map(y=>[y,y]));
 let hits=[],page=0;const status=$('strong[role=status]'),out=$('section'),pages=$('#pages');
 function clear(){hits=[];out.replaceChildren();pages.replaceChildren();status.textContent=t('可检索匿名记录 ','Anonymous records available · ')+D.records.length.toLocaleString()}
 function draw(){out.replaceChildren();pages.replaceChildren();status.textContent=hits.length?t('匹配记录 ','Matching records · ')+hits.length.toLocaleString()+' · '+(page*12+1)+'–'+Math.min(page*12+12,hits.length):t('未找到记录，请减少筛选条件。','No matches. Try fewer filters.');

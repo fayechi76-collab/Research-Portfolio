@@ -1,5 +1,9 @@
 # Yawen Chi: quantitative evidence synthesis · Research portfolio
 
+### Evidence revision · 26 December 2026
+
+The supported-node view displays claim-specific summaries with source codes. The separate evidence index includes measurement methods with a biomarker filter, clinical diagnoses and an intervention domain covering treatment, outcome and safety. These reference examples are separate from the anonymised corpus. Article counts remain provisional. Stable M identifiers are retained behind grouped display codes. The heatmap reports omissions and counts intersections with study-design labels.
+
 ### Classification update · 26 December 2026
 
 The public Atlas defaults to 16 core domains. M3 is an exposure overlay. Clinical trajectories and interventions use the separate symptoms and behavioural/exercise tags, without inferring either from M18. M19 remains searchable for provenance. Its measurement methods, biomarker roles and competing causal models are unresolved pending source review. The original matrix and label vectors remain available. M6–M8 retain their existing assignments. M2 and M10 remain separate.
