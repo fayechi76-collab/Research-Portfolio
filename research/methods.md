@@ -1,5 +1,7 @@
 # Methods and Screening Workflow
 
+**Search window** · 2006-01-01 – 2026-10-31. The early 2006 supplement is separate from the original counts below.
+
 [Home](../README.md) · [Overview](overview.md) · [Evidence and Limitations](evidence.md) · [Outputs](outputs.md)
 
 ## Intended workflow

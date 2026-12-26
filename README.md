@@ -1,5 +1,7 @@
 # Yawen Chi: quantitative evidence synthesis · Research portfolio
 
+**Search window** · 2006-01-01 – 2026-10-31. The early 2006 supplement is separate from the original counts below.
+
 ### Evidence revision · 26 December 2026
 
 The supported-node view displays claim-specific summaries with source codes. The separate evidence index includes measurement methods with a biomarker filter, clinical diagnoses and an intervention domain covering treatment, outcome and safety. These reference examples are separate from the anonymised corpus. Article counts remain provisional. Stable M identifiers are retained behind grouped display codes. The heatmap reports omissions and counts intersections with study-design labels.
