@@ -66,7 +66,7 @@ function signals(pick=''){
  const {q,from,to,method,type}=queryState;
  let keys=pick?[].concat(pick):q?DATA.nodes.filter(n=>window.AtlasTopics.matches(n,q)).map(n=>n.id):[];
  if(pick&&nm.get(pick)?.parent)keys.push(nm.get(pick).parent);
- $('signals').innerHTML=Debates.related(lang==='zh',filtered,keys,from,to,method,type);
+ $('signals').innerHTML=Debates.related(lang==='zh',filtered,keys,from,to,method,type);;{const out=$('signals').querySelector('.gapout');if(out)out.parentElement.ontoggle=()=>{if(out.parentElement.open&&!out.innerHTML)out.innerHTML=Debates.inspect(lang==='zh',filtered,keys).replace('<details class="case">','<details class="case" open>')}}
  if($('allBriefs'))$('allBriefs').href='../findings.html#'+lang;
 }
 function update(){if(!validYears())return;queryState={q:$('search').value.trim(),from:+$('from').value,to:+$('to').value,method:+$('method').value,type:$('paperType').value};lastRender++;filtered=filterRecords();allowed=new Set(filtered.map(r=>r.id));page=0;renderMetrics();report();signals();if(active==='network')renderNetwork();if(active==='bars')renderBars();if(active==='chains')renderChains();if(active==='coverage')renderCoverage();}
