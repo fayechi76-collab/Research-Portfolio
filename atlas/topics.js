@@ -90,15 +90,20 @@ window.AtlasTopics=(()=>{
  const byId=new Map(data.nodes.map(n=>[n.id,n]));
  const linksFor=new Map(evidence.filter(([id,ds,ref,z,e,claim,eng])=>byId.has(id)&&ds.split(' ').every(k=>byId.has(k))&&ref&&claim&&eng&&z&&e).map(row=>[row[0],row]));
  const order=['M1','M2','M10','M9','M4','M5','M6','M7','M8','M11','M12','M13','M14','M15','M16','M17','M3','M18','M19'];
- const codes=['A1','A2','A3','A4','B1','B2','C1','C2','C3','D1','D2','E1','E2','E3','F1','G1','X1','H1','H2'];
  data.nodes.sort((a,b)=>(order.indexOf(a.parent||a.id)-order.indexOf(b.parent||b.id))||Number(!!a.parent)-Number(!!b.parent));
  names.therapy=['I1 干预 · 行为与运动','I1 Intervention · behaviour and exercise'];
  names.symptoms=['P1 临床症状与认知病程','P1 Symptoms and cognitive course'];
  names.M7=['神经自身免疫与自身免疫性脑炎','Neuronal autoimmunity and autoimmune encephalitis'];
  const links=new Map();
  for(const n of data.nodes){
- if(names[n.id]){n.synonyms=[...(n.synonyms||[]),n.en,n.zh];[n.zh,n.en]=names[n.id]}
- if(!n.parent&&order.includes(n.id)){const prefix=codes[order.indexOf(n.id)]+' · ';n.zh=prefix+n.zh;n.en=prefix+n.en}
+ if(names[n.id])n.synonyms=[...(n.synonyms||[]),...names[n.id]];
+ n.code=n.id;
+ if(n.parent)n.code=n.parent+'.'+(1+data.nodes.filter(x=>x.parent===n.parent).indexOf(n));
+ n.synonyms=[...(n.synonyms||[]),n.code,n.id];
+ if(n.id==='glymphatic')n.synonyms.push('清除','脑清除','clearance','glymphatic');
+ if(n.id==='sleep')n.synonyms.push('睡眠','NREM');
+ if(n.id==='cytokine')n.synonyms.push('tnf','炎症','infliximab','英夫利西单抗');
+ if(n.id==='autoantibody')n.synonyms.push('抗体','抗NMDAR','NMDAR');
  if(linksFor.has(n.id))links.set(n.id,linksFor.get(n.id)[1].split(' '));
  }
  const layer=id=>({M18:'legacy',M19:'legacy',M3:'exposure',stress:'exposure',symptoms:'clinical',therapy:'intervention'}[id]||'core');
@@ -111,12 +116,13 @@ window.AtlasTopics=(()=>{
  const t=(z,e)=>zh?z:e;
  const sections={
  bio:[t('测量方法 › 生物标志物','Measurement methods › Biomarkers'),t('R04 · 神经元自身抗体检测。单纯疱疹脑炎后 3 周内检出抗体与后续自身免疫性脑炎相关（OR 11.5，95% CI 2.7–48.8）。用途为风险预测，估计不精确。另见 R03，抗 NMDAR 抗体在实验中参与受体内化。两项证据不能合并推断临床中介作用。','R04 · Neuronal antibody testing within three weeks of herpes simplex encephalitis was associated with later autoimmune encephalitis (OR 11.5, 95% CI 2.7–48.8). Risk marker with substantial uncertainty. R03 supports a mechanistic role for anti-NMDAR antibodies in a model. Clinical mediation remains unproven.')],
- intervention:[t('I · 干预领域','I · Intervention domain'),t('R09 · 早期帕金森病，445 人随机延迟启动试验。','R09 · Early Parkinson’s disease, 445 participants in a randomized delayed-start trial.')+'<p><b>'+t('干预手段','Intervention')+'</b> · '+t('早期或延迟开始左旋多巴／卡比多巴治疗。','Earlier versus delayed levodopa/carbidopa.')+'</p><p><b>'+t('干预结果','Outcome')+'</b> · '+t('第 80 周 UPDRS 变化组间差 1.0 分（95% CI −1.5 至 3.5），未显示疾病修饰作用。','Week 80 UPDRS change differed by 1.0 point (95% CI −1.5 to 3.5). No disease-modifying effect demonstrated.')+'</p><p><b>'+t('不良反应与安全性','Adverse effects and safety')+'</b> · '+t('异动症及运动波动发生率组间无显著差异，不能解释为未发生。','Dyskinesia and motor fluctuations did not differ significantly between groups. This does not imply zero events.')+'</p>'],
+ intervention:[t('干预领域','Intervention domain'),t('R09 · 早期帕金森病，445 人随机延迟启动试验。','R09 · Early Parkinson’s disease, 445 participants in a randomized delayed-start trial.')+'<p><b>'+t('干预手段','Intervention')+'</b> · '+t('早期或延迟开始左旋多巴／卡比多巴治疗。','Earlier versus delayed levodopa/carbidopa.')+'</p><p><b>'+t('干预结果','Outcome')+'</b> · '+t('第 80 周 UPDRS 变化组间差 1.0 分（95% CI −1.5 至 3.5），未显示疾病修饰作用。','Week 80 UPDRS change differed by 1.0 point (95% CI −1.5 to 3.5). No disease-modifying effect demonstrated.')+'</p><p><b>'+t('不良反应与安全性','Adverse effects and safety')+'</b> · '+t('异动症及运动波动发生率组间无显著差异，不能解释为未发生。','Dyskinesia and motor fluctuations did not differ significantly between groups. This does not imply zero events.')+'</p>'],
  disease:[t('神经自身免疫 › 自身免疫性脑炎','Neuronal autoimmunity › Autoimmune encephalitis'),t('R10 · 诊断框架。疾病可从免疫机制和临床诊断两个角度检索。记忆受损、癫痫发作等属于表型。抗体阴性不能单独排除该病。','R10 · Diagnostic framework. The same condition can be indexed by immune mechanism and clinical diagnosis. Memory deficits and seizures are phenotypes. Negative antibody results alone do not rule it out.')]
  };
  el.innerHTML='<div style="background:#f4f6fb;padding:18px;border-radius:12px;margin:12px 0;color:#233654;line-height:1.55"><b>'+t('独立证据索引 · 与匿名库分开','Separate evidence index')+'</b><p>'+t('只收录有明确研究结果或诊断依据的条目。编号用于索取来源。下方匿名库筛选不会改变这里的证据。','Entries require explicit findings or diagnostic guidance. Request sources by ID. Corpus filters do not apply here.')+'</p><label>'+t('证据类别 ','Evidence category ')+'<select style="max-width:100%;padding:7px">'+Object.entries({all:t('全部','All'),bio:sections.bio[0],intervention:sections.intervention[0],disease:sections.disease[0],cross:t('有文献支持的跨领域节点','Supported cross-domain nodes')}).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><div class="refs"></div></div>';
  const sel=el.querySelector('select');sel.value=mode;
  sel.onchange=()=>{el.querySelector('.refs').innerHTML=sel.value==='cross'?Array.from(links.keys(),id=>card(id,zh)).join(''):Object.entries(sections).filter(([k])=>sel.value==='all'||sel.value===k).map(([,v])=>'<h3>'+v[0]+'</h3>'+v[1]).join('')};sel.onchange()
  }
- return {layer,links,fields,card,review};
+ function matches(n,q){q=q.trim().toLowerCase();if(/^m\d+(?:\.\d+)?$/.test(q))return n.code.toLowerCase()===q;return [n.zh,n.en,...n.synonyms].join(' ').toLowerCase().includes(q)}
+return {layer,links,fields,card,review,matches};
 })();
