@@ -1,20 +1,81 @@
 'use strict';
 let params=new URLSearchParams(location.search), heat=params.get('view')==='heat',level=false,selected='',state={},res,rows=[],scale=1,tx=0,ty=0,filterKeys=['dis','topic','method','from','to','type','q','model','journal'],v=by(params.get('node'));
-if(v){state.topic=v.rows||v.key?v.code:v.code.split('.')[0];level=!!v.key}
+if(v){state.domain=v.code.split('.')[0];state.topic=v.key?v.code:'';level=!!v.key}
 const data=window.atlasRows,options=(a,first)=>'<option value="">'+first+'</option>'+a.map(([k,n])=>'<option value="'+k+'">'+esc(n)+'</option>').join('')
+let compare=false,percent=false
+const sets=[[0,17],[16],[11],[1,19],[2,3],[4,5,6,7,8],[13,14],[9,10,12,15,18],[20]]
+const family=()=>tags('神经发育与抽动|神经认知|睡眠与觉醒|精神病性障碍与紧张症|心境障碍|焦虑、强迫、创伤及相关主题|物质使用与行为成瘾|其他特定临床主题|跨诊断与未特指记录','Neurodevelopment and tics|Neurocognition|Sleep and wakefulness|Psychotic disorders and catatonia|Mood disorders|Anxiety, compulsivity, trauma and related topics|Substance use and behavioral addictions|Other clinical topics|Cross-diagnostic and unspecified records')
+function disease(i){
+ const labels={2:'Bipolar and related disorders',3:'Depressive disorders',5:'Obsessive-compulsive and related disorders',6:'Trauma- and stressor-related disorders',8:'Somatic symptom and related disorders',11:'Sleep–wake disorders',14:'Behavioral addictions',17:'Tic and other developmental motor disorders',18:'Sexual dysfunctions and paraphilic disorders',20:'Cross-diagnostic or unspecified mental health records'}
+ return zh?C.dis[i].zh:(labels[i]||C.dis[i].en)
+}
+const selectIds=['family','dis','domain','topic','method','model','from','to','type','journal','q']
+function formState(){let s={};for(let k of selectIds)s[k]=$('#'+k).value.trim();s.cross=$('#cross').checked;s.alert=$('#alert').checked;return s}
+function facets(){
+ let s=formState(),d=s.dis,k=s.topic
+ let ids=s.family?sets[+s.family]:sets.flat()
+ $('#dis').innerHTML=options(ids.map(i=>[i,disease(i)]),T('全部标签','All labels'))
+ $('#dis').value=ids.includes(+d)&&d?d:''
+ s.dis=$('#dis').value
+ let base=matches({...s,domain:'',topic:''}),counts={}
+ for(let r of base){for(let i of r[5])counts['M'+i]=(counts['M'+i]||0)+1;for(let i of r[6])counts[i]=(counts[i]||0)+1}
+ let text=n=>title(n)+'  ·  '+fmt(counts[n.code]||0)
+ $('#domain').innerHTML=options(domains.map(n=>[n.code,text(n)]),T('全部领域','All domains'))
+ $('#domain').value=s.domain
+ let a=exact.filter(n=>(!s.domain||n.code.split('.')[0]===s.domain)&&(!s.cross||n.cross))
+ $('#topic').innerHTML=options(a.map(n=>[n.code,text(n)]),a.length?T('全部子项','All indexed topics'):T('仅有领域统计','Domain counts only'))
+ $('#topic').disabled=!a.length
+ $('#topic').value=a.some(n=>n.code===k)?k:''
+}
 function render(){
- let any=T('全部','All'), list=domains.flatMap(g=>[g,...g.rows.filter(r=>r.key)])
- let sel=(k,l,a)=>'<label>'+l+'<select id="'+k+'">'+options(a,any)+'</select></label>'
  let years=Array.from({length:21},(_,i)=>[2006+i,String(2006+i)])
- $('main').innerHTML='<h1>'+T('机制文献共现图谱','Mechanism co-occurrence atlas')+'</h1><form id="filters"><div class="filters">'+sel('dis',T('疾病','Disorder'),C.dis.map((n,i)=>[i,name(n)]))+sel('topic',T('领域或子项','Domain or topic'),list.map(n=>[n.code,title(n)]))+sel('method',T('研究设计','Study design'),C.methods.map((n,i)=>[i+1,name(n)]))+sel('from',T('起始年份','From'),years)+sel('to',T('结束年份','Through'),years)+sel('type',T('文献类型','Publication type'),tags('综述或综合|原始研究候选或二次分析|其他或不明确','Review or synthesis|Original candidate or secondary analysis|Other or unclear').map((x,i)=>[i+1,x]))+'</div><details id="more"><summary>'+T('更多条件','More filters')+'</summary><div class="filters"><label>'+T('主题名称、编号或同义词','Topic, code or synonym')+'<input id="q" type="search" placeholder="M3, GABA, sleep"></label>'+sel('journal',T('来源期刊','Journal'),C.journals.map((x,i)=>[i,x]))+sel('model',T('研究对象标签（可识别部分）','Model tag, where identified'),tags('动物实验|体外实验|离体研究|人体尸检','Animal experiment|In vitro|Ex vivo|Human postmortem').map((s,i)=>[i+1,s]))+'</div><label><input id="cross" type="checkbox"> '+T('仅显示有交叉证据的子项','Show cross-domain nodes only')+'</label> <label><input id="alert" type="checkbox" checked> '+T('排除出版警示','Exclude publication alerts')+'</label></details><div class="actions"><button class="primary" type="submit">'+T('搜索','Search')+'</button><button type="button" id="reset">'+T('重置','Reset')+'</button><span role="status" id="msg" class="muted"></span></div></form><div id="results"></div>'
- for(let k of filterKeys)$('#'+k).value=state[k]||''
- $('#cross').checked=!!state.cross;$('#alert').checked=state.alert!==false;$('#more').open=!!(state.journal||state.cross||state.model||state.q||v&&!v.rows&&!v.key||!$('#alert').checked)
- $('#filters').oninput=()=>$('#msg').textContent=T('条件已修改，请搜索以更新结果。','Search to apply changes.')
- $('#filters').onsubmit=e=>{e.preventDefault();let next={};for(let k of filterKeys)next[k]=$('#'+k).value.trim()
+ let sel=(k,l,a,any=T('全部','All'))=>'<label>'+l+'<select id="'+k+'">'+options(a,any)+'</select></label>'
+ let pair=(k,l,a)=>sel(k,l,a.map((x,i)=>[i+1,x]))
+ $('main').innerHTML='<h1>'+T('机制文献共现图谱','Mechanism co-occurrence atlas')+'</h1><p class="hint">'+T('先选疾病或机制，再点击搜索。菜单数字是可匹配的记录数。公开版仅展示匿名统计。','Start with a condition or a mechanism. Menu counts update before you search. Only anonymous data are public.')+'</p><form id="filters"><div class="filters base">'+
+ sel('family',T('疾病组','Disease group'),family().map((x,i)=>[i,x]))+
+ sel('dis',T('疾病或临床标签','Condition or clinical label'),C.dis.map((n,i)=>[i,disease(i)]))+
+ sel('domain',T('机制领域','Mechanism domain'),domains.map(n=>[n.code,title(n)]))+
+ sel('topic',T('细分主题','Specific topic'),exact.map(n=>[n.code,title(n)]))+
+ pair('method',T('研究设计','Study design'),C.methods.map(name))+
+ pair('model',T('研究对象或模型（部分标注）','Population or model (partial coverage)'),tags('动物实验|体外实验|离体研究|人体尸检','Animal experiment|In vitro|Ex vivo|Human postmortem'))+
+ '<div class="period">'+sel('from',T('发表年份 · 起始','Publication year · From'),years,T('最早年份','Earliest'))+sel('to',T('结束（含当年）','To (inclusive)'),years,T('最近年份','Latest'))+'</div></div>'+
+ '<details id="more"><summary>'+T('更多筛选条件','More filters')+'</summary><div class="filters">'+pair('type',T('出版类型（自动标注）','Publication type (automated)'),tags('综述或证据综合|可能的原始研究或二次分析|类型未确定','Review or evidence synthesis|Possible original study or secondary analysis|Unclassified'))+
+ sel('journal',T('来源期刊','Journal'),C.journals.map((x,i)=>[i,x]))+
+ '<label>'+T('主题、编号或同义词','Topic, code or synonym')+'<input id="q" type="search" placeholder="M3, GABA, sleep"></label></div><div class="actions"><label><input id="cross" type="checkbox"> '+T('仅显示跨领域子项','Show cross-domain nodes only')+'</label><label><input id="alert" type="checkbox" checked> '+T('排除出版警示','Exclude publication alerts')+'</label></div><p class="hint">'+T('疾病组按现有的 21 个标签归并。帕金森病和额颞叶痴呆等尚无独立计数。20 个领域中有 19 个细分主题可单独筛选。研究对象仅列出已标注的模型，未标注不能推断为人体研究。','Groups organize 21 existing clinical labels. Parkinson’s disease and frontotemporal dementia do not yet have separate counts. The atlas indexes 20 domains and 19 individual topics. Model tags are incomplete. An absent tag does not establish a human study.')+'</p></details><div class="actions"><button class="primary" type="submit">'+T('搜索','Search')+'</button><button type="button" id="reset">'+T('重置','Reset')+'</button><span role="status" id="msg" class="muted"></span></div></form><div id="results"></div>'
+ for(let k of selectIds)$('#'+k).value=state[k]||''
+ $('#cross').checked=!!state.cross;$('#alert').checked=state.alert!==false;$('#more').open=!!(state.journal||state.cross||state.type||state.q||!$('#alert').checked)
+ facets()
+ $('#filters').oninput=e=>{
+  if(e.target.id==='dis'&&$('#dis').value&&!$('#family').value)$('#family').value=String(sets.findIndex(a=>a.includes(+$('#dis').value)))
+  if(e.target.id==='family')$('#dis').value=''
+  if(e.target.id==='domain')$('#topic').value=''
+  if(e.target.id==='topic'&&$('#topic').value)$('#domain').value=$('#topic').value.split('.')[0]
+  if(e.target.id!=='q')facets()
+  $('#msg').textContent=T('条件已修改，请搜索以更新结果。','Search to apply changes.')
+ }
+ $('#q').onchange=facets
+ $('#filters').onsubmit=e=>{e.preventDefault();let next=formState()
  if(next.from&&next.to&&next.from>next.to){$('#msg').textContent=T('年份顺序有误，保留上次结果。','Invalid year range. Previous results retained.');return}
- state=next;state.cross=$("#cross").checked;state.alert=$('#alert').checked;v=null;selected='';if(state.topic)level=state.topic.includes('.');if(state.cross)level=true;update()}
- $('#reset').onclick=()=>{state={};level=heat=false;selected='';v=null;history.replaceState(null,'',location.pathname+location.hash);render()}
+ state=next;v=null;selected='';level=!!(state.topic||state.cross);facets();update()}
+ $('#reset').onclick=()=>{state={};level=heat=compare=percent=false;selected='';v=null;history.replaceState(null,'',location.pathname+location.hash);render()}
  update()
+}
+function gridCompare(){
+ const ids=state.dis?[+state.dis]:state.family?sets[+state.family]:sets.flat()
+ const nodes=(level?exact:domains).filter(n=>(!state.cross||n.cross)&&(!state.domain||n.code.split('.')[0]===state.domain)&&(!level||!state.topic||n.code===state.topic))
+ const groups=ids.map(i=>({i,n:0,counts:{}})),lookup=Object.fromEntries(groups.map(x=>[x.i,x]))
+ for(let r of matches({...state,topic:'',domain:''})){
+  for(let i of r[1]){let g=lookup[i];if(!g)continue;g.n++
+   for(let id of level?r[6]:r[5]){let k=level?id:'M'+id;g.counts[k]=(g.counts[k]||0)+1}
+  }
+ }
+ const mx=Math.max(1,...groups.flatMap(g=>nodes.map(n=>g.counts[n.code]||0)))
+ $('#view').innerHTML='<div class="actions"><button id="number" aria-pressed="'+!percent+'">'+T('记录数','Counts')+'</button><button id="ratio" aria-pressed="'+percent+'">'+T('组内占比','Row %')+'</button></div><p class="hint">'+T('每行分母为该标签在应用领域及子项限制前的记录数，其余条件不变。标签可以重叠。0 表示未检出共同标注，— 表示无分母。点击格子核对记录。','Row totals precede domain and topic selection. Other filters still apply. Labels overlap. Zero means no shared tags. A dash means no denominator. Select a cell to inspect records.')+'</p><div class="scroll diseaseGrid" tabindex="0"><table><thead><tr><th>'+T('疾病标签 / 总记录','Condition / total')+'</th>'+nodes.map(n=>'<th title="'+esc(title(n))+'">'+n.code+'<br>'+short(n)+'</th>').join('')+'</tr></thead><tbody>'+groups.map(g=>'<tr><th>'+disease(g.i)+'<br>'+fmt(g.n)+'</th>'+nodes.map(n=>{
+  let x=g.counts[n.code]||0,val=g.n?100*x/g.n:0,l=Math.ceil(6*(percent?val/100:x/mx)),v=percent?(x&&val<.1?'&lt;0.1%':val.toFixed(1)+'%'):fmt(x)
+  return '<td style="background:'+(palette[l-1]||'#fff')+';color:'+(l===6?'white':'#081630')+'">'+(g.n?'<button title="'+esc(disease(g.i)+' × '+title(n))+' · '+x+' / '+g.n+'" data-key="'+n.code+'@'+g.i+'">'+v+'</button>':'—')+'</td>'
+ }).join('')+'</tr>').join('')+'</tbody></table></div><p class="hint">'+T('色阶由浅至深','Color scale')+' · 0 '+palette.map(c=>'<i style="display:inline-block;width:25px;height:10px;background:'+c+'"></i>').join('')+' '+(percent?'100%':fmt(mx))+'</p>'
+ for(let k of ['ratio','number'])$('#'+k).onclick=()=>{percent=k==='ratio';gridCompare()}
+ bind($('#view'))
 }
 function matches(s){
  let q=(s.q||'').toLowerCase(),keys=new Set(),orig=new Set()
@@ -23,7 +84,7 @@ function matches(s){
  C.names.forEach((n,i)=>{if(!/^m\d/.test(q)&&[n.zh,n.en,...n.alias].some(w=>w.toLowerCase().includes(q)))orig.add(i)})
  }
  let code=s.topic,has=(r,k)=>k.includes('.')?r[6].includes(k):r[5].includes(+k.slice(1))
- return data.filter(r=>(!s.cross||r[6].some(k=>by(k).cross))&&(s.alert===false||!r[4])&&(!s.journal||r[7]===+s.journal)&&(!s.dis||r[1].includes(+s.dis))&&(!s.method||r[2].includes(+s.method))&&(!s.from||r[0]>=+s.from)&&(!s.to||r[0]<=+s.to)&&(!s.type||+s.type===r[3])&&(!code||has(r,code))&&(!s.model||r[8].includes([0,0,19,10,17][+s.model]))&&(!q||r[9].some(i=>orig.has(i))||r[6].some(k=>keys.has(k))||r[5].some(k=>keys.has('M'+k))))
+ return data.filter(r=>(!s.cross||r[6].some(k=>by(k).cross))&&(s.alert===false||!r[4])&&(!s.journal||r[7]===+s.journal)&&(!s.family||r[1].some(i=>sets[+s.family].includes(i)))&&(!s.domain||has(r,s.domain))&&(!s.dis||r[1].includes(+s.dis))&&(!s.method||r[2].includes(+s.method))&&(!s.from||r[0]>=+s.from)&&(!s.to||r[0]<=+s.to)&&(!s.type||+s.type===r[3])&&(!code||has(r,code))&&(!s.model||r[8].includes([0,0,19,10,17][+s.model]))&&(!q||r[9].some(i=>orig.has(i))||r[6].some(k=>keys.has(k))||r[5].some(k=>keys.has('M'+k))))
 }
 function update(){
  rows=matches(state);$('#msg').textContent=v&&!v.key&&!v.rows?T('该子项没有独立计数，当前显示所属领域。','No separate count. Showing parent domain.'):'';show()
@@ -34,12 +95,13 @@ function show(){
  $('#results').innerHTML='<div class="metrics">'+[rows.length,r.d,r.f,r.edges.length].map((x,i)=>'<div><b>'+fmt(x)+'</b>'+metrics[i]+'</div>').join('')+'</div>'
  if(!rows.length){$('#results').innerHTML+='<p class="note">'+T('没有匹配记录。请放宽条件。','No matches. Broaden the filters.')+'</p>';return}
  let yr=Object.entries(r.years),mx=Math.max(...Object.values(r.years))
- $('#results').innerHTML+='<div class="row"><div class="actions"><button id="net" aria-pressed="'+!heat+'">'+T('共现网络','Network')+'</button><button id="heat" aria-pressed="'+heat+'">'+T('热图','Heatmap')+'</button></div><div class="actions"><button id="domains" aria-pressed="'+!level+'">'+T('领域','Domains')+'</button><button id="fine" aria-pressed="'+level+'">'+T('独立子项','Indexed topics')+'</button></div></div><div id="view"></div><div id="detail" tabindex="-1"></div><p class="hint">'+T('本层级没有对应标签的记录：','Records without a tag at this level: ')+fmt(r.unassigned)+' · '+T('已有标签但缺研究设计：','Tagged but lacking a design group: ')+fmt(r.none)+' · <a href="'+link(5)+'">'+T('统计口径','Counting rules')+'</a></p><h2>'+T('匹配记录的发表年份','Publication year of matched records')+'</h2><div class="scroll"><div class="year" style="min-width:'+Math.max(yr.length*44,120)+'px">'+yr.map(([y,n])=>'<div>'+fmt(n)+'<i style="height:'+Math.max(2,100*n/mx)+'px"></i>'+y+'</div>').join('')+'</div>'
+ $('#results').innerHTML+='<div class="row"><div class="actions"><button id="net" aria-pressed="'+(!heat&&!compare)+'">'+T('共现网络','Network')+'</button><button id="heat" aria-pressed="'+heat+'">'+T('主题 × 研究设计','Topic × design')+'</button><button id="compare" aria-pressed="'+compare+'">'+T('疾病 × 机制','Condition × mechanism')+'</button></div><div class="actions"><button id="domains" aria-pressed="'+!level+'">'+T('领域','Domains')+'</button><button id="fine" aria-pressed="'+level+'">'+T('独立子项','Indexed topics')+'</button></div></div><div id="view"></div><div id="detail" tabindex="-1"></div><p class="hint">'+T('本层级没有对应标签的记录：','Records without a tag at this level: ')+fmt(r.unassigned)+' · '+T('已有标签但缺研究设计：','Tagged but lacking a design group: ')+fmt(r.none)+' · <a href="'+link(5)+'">'+T('统计口径','Counting rules')+'</a></p><h2>'+T('匹配记录的发表年份','Publication year of matched records')+'</h2><div class="scroll"><div class="year" style="min-width:'+Math.max(yr.length*44,120)+'px">'+yr.map(([y,n])=>'<div>'+fmt(n)+'<i style="height:'+Math.max(2,100*n/mx)+'px"></i>'+y+'</div>').join('')+'</div>'
  let js=Array(C.journals.length).fill(0);for(let r of rows)js[r[7]]++
  $('#results').insertAdjacentHTML('beforeend','<details><summary>'+T('来源期刊','Journal sources')+' · '+js.filter(Boolean).length+'</summary>'+js.map((v,i)=>[v,i]).filter(([v])=>v).sort((a,b)=>b[0]-a[0]).map(([v,i])=>'<p>'+esc(C.journals[i])+' · '+fmt(v)+'</p>').join('')+'</details>')
- $('#domains').disabled=!!state.cross;for(let k of ['net','heat','domains','fine'])$('#'+k).onclick=()=>{if(k==='net'||k==='heat')heat=k==='heat';else level=k==='fine';selected='';show()}
+ $('#domains').disabled=!!state.cross||!!(compare&&state.topic);for(let k of ['net','heat','compare','domains','fine'])$('#'+k).onclick=()=>{if(['net','heat','compare'].includes(k)){heat=k==='heat';compare=k==='compare';if(compare&&state.topic)level=true}else level=k==='fine';selected='';show()}
+ if(compare&&level&&state.domain&&!exact.some(n=>n.code.split('.')[0]===state.domain&&(!state.cross||n.cross))){$('#view').textContent=T('本领域仅有领域统计。','Only domain counts are available here.');return}
  if(!r.nodes.length){$('#view').textContent=T('本层级无可独立统计的标签，请切换层级。','No indexed tags at this level. Switch level.');return}
- if(heat)matrix();else graph()
+ if(compare)gridCompare();else if(heat)matrix();else graph()
  if(selected)inspect(selected,false)
 }
 function matrix(){
@@ -50,14 +112,14 @@ function matrix(){
 function bind(el){el.querySelectorAll('[data-key]').forEach(x=>{x.onclick=()=>inspect(x.dataset.key,true);x.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspect(x.dataset.key,true)}}})}
 function inspect(key,move){
  selected=key
- let [k,m]=key.split(':'),a=k.split('|'),target=$('#detail'),links=res.edges.filter(([pair])=>pair.split('|').includes(k)),cols=C.methods.map(()=>0)
- let list=rows.filter(r=>a.every(id=>level?r[6].includes(id):r[5].includes(+id.slice(1)))&&(m===undefined||r[2].includes(+m+1)))
+ let [baseKey,di]=key.split('@'),[k,m]=baseKey.split(':'),a=k.split('|'),target=$('#detail'),links=res.edges.filter(([pair])=>pair.split('|').includes(k)),cols=C.methods.map(()=>0)
+ let list=rows.filter(r=>(di===undefined||r[1].includes(+di))&&a.every(id=>level?r[6].includes(id):r[5].includes(+id.slice(1)))&&(m===undefined||r[2].includes(+m+1)))
  for(let r of list)for(let g of r[2])cols[g-1]++
- target.innerHTML='<div class="note"><b>'+a.map(x=>title(by(x))).join(' × ')+(m===undefined?'':' × '+name(C.methods[m]))+'</b><p>'+fmt(list.length)+T(' 条共同命中记录。仅代表标签共现。',' matching records. Tag overlap alone does not establish an effect.')+'</p><details><summary>'+T('研究设计分布（可重叠）','Study designs (overlap possible)')+'</summary>'+cols.map((x,i)=>name(C.methods[i])+' · '+fmt(x)).join('<br>')+'</details>'+(a.length===1&&m===undefined?'<h3>'+T('全部共现配对','All shared pairs')+' · '+links.length+'</h3>'+links.map(([p,n])=>'<button class="compact" data-key="'+p+'">'+title(by(p.split('|').find(o=>o!==k)))+' · '+fmt(n)+'</button>').join(' '):'')+'<p><a href="'+link(4,'?node='+a.join(','))+'">'+T('核对匿名记录','Inspect anonymous records')+'</a></p><div id="subset"></div></div>'
+ target.innerHTML='<div class="note"><b>'+(di===undefined?'':disease(+di)+' × ')+a.map(x=>title(by(x))).join(' × ')+(m===undefined?'':' × '+name(C.methods[m]))+'</b><p>'+fmt(list.length)+T(' 条共同命中记录。仅代表标签共现。',' matching records. Tag overlap alone does not establish an effect.')+'</p><details><summary>'+T('研究设计分布（可重叠）','Study designs (overlap possible)')+'</summary>'+cols.map((x,i)=>name(C.methods[i])+' · '+fmt(x)).join('<br>')+'</details>'+(a.length===1&&m===undefined&&di===undefined?'<h3>'+T('全部共现配对','All shared pairs')+' · '+links.length+'</h3>'+links.map(([p,n])=>'<button class="compact" data-key="'+p+'">'+title(by(p.split('|').find(o=>o!==k)))+' · '+fmt(n)+'</button>').join(' '):'')+'<p><a href="'+link(4,'?node='+a.join(','))+'">'+T('核对匿名记录','Inspect anonymous records')+'</a></p><div id="subset"></div></div>'
  let at=0;function cards(){let end=Math.min(at+8,list.length);$('#subset').innerHTML=list.slice(at,end).map(r=>'<p class="muted">'+r[0]+' · '+(r[2].map(g=>name(C.methods[g-1])).join(' / ')||T('设计未分类','Design not assigned'))+' · '+r[5].map(x=>'M'+x).join(', ')+'</p>').join('')+(list.length?'<button id="prev" '+(!at?'disabled':'')+'>←</button> '+(at+1)+'–'+end+' / '+list.length+' <button id="next" '+(end>=list.length?'disabled':'')+'>→</button>':'')
  if(list.length){$('#prev').onclick=()=>{at-=8;cards()};$('#next').onclick=()=>{at+=8;cards()}}}
  $('#detail a').onclick=e=>{e.preventDefault();cards()};$('#detail a').href='#subset'
- bind(target);if(!heat)paint()
+ bind(target);if(!heat&&!compare)paint()
  if(move)target.scrollIntoView({block:'nearest'})
 }
 const shortCN='遗传|神经发育|突触网络|神经信号|睡眠节律|应激轴|免疫与胶质|自身抗体|神经感染|能量代谢|蛋白稳态|微环境|脑血管|脑脊液|肠脑轴|药理毒性|环境暴露|临床表型|干预|测量与模型'.split('|')
