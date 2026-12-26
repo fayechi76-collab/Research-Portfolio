@@ -1,16 +1,50 @@
-html body{--ink:#17263b;--bg:#f7f6f2;--border:#d8d9d8;--green:#99b2bf;--blue:#b5c5ce;background:#f7f6f2!important;color:#19293d!important;font-family:system-ui,sans-serif}
+html body{--ink:#17263b;--bg:#fff;--border:#d8d9d8;--green:#99b2bf;--blue:#b5c5ce;background:#fff!important;color:#19293d!important;font-family:system-ui,sans-serif}
 body h1{font-family:Georgia,"Noto Serif CJK SC",serif!important;letter-spacing:-.025em;color:#16263b}
-body a{color:#295270}body .topbar,body .topbar a,body article section a:first-child,body #apply,body nav button.active,body button[type=submit]{background:#192c43!important;color:#fffdfa!important}
-body .layers,body .filters,body .relations,body .readme,body .metric,body .notice,body .graphWrap,body .case,body #inspector,body details[open]{background:#fffefa!important;color:#243750!important;border-color:#dddcd6!important;box-shadow:none!important}
-body div[style*="e2f1ed"],body div[style*="f4f6fb"]{background:#edece7!important;color:#243750!important;border-color:#997451!important}
-body button,body input,body select{accent-color:#43587a!important;border-color:#cdd2d7!important;color:#20354e}body button:hover,body select:hover{border-color:#957052!important}
+body a{color:#295270}body .topbar,body .topbar a,body article section a:first-child,body #apply,body nav button.active,body button[type=submit]{background:#2c5282!important;color:#fffdfa!important}
+body .layers,body .filters,body .relations,body .readme,body .metric,body .notice,body .graphWrap,body .case,body #inspector,body details[open]{background:#fff!important;color:#243750!important;border-color:#dddcd6!important;box-shadow:none!important}
+body div[style*="e2f1ed"],body div[style*="f4f6fb"]{background:#f3f6fb!important;color:#243750!important;border-color:#4a6fa5!important}
+body button,body input,body select{accent-color:#43587a!important;border-color:#cdd2d7!important;color:#20354e}body button:hover,body select:hover{border-color:#4a6fa5!important}
 #graph .node:not(.cross) circle{fill:#e2ebf1;stroke:#7592a6;stroke-width:1.6}#graph .node text.nodeCount,#graph .node text.nodeName{fill:#192d46}#graph .node.cross circle:first-child{fill:#ede5f1!important;stroke:#75547f!important}#graph .node.cross circle.ring{stroke:#94769f!important}#graph .node.cross text.nodeCount,#graph .node.cross text.nodeName{fill:#583c67}
-#graph .node:is(.chosen,.endpoint,:hover,:focus) circle:first-child{stroke:#ad6a30!important;stroke-width:4!important;fill:#fff1d9!important}
-#graph line.edge:not(.chosen):not(:hover){stroke:#9bafbf!important}#graph .chosen.edge,#graph .edge:hover{stroke:#b2753c!important}
+#graph .node:is(.chosen,.endpoint,:hover,:focus) circle:first-child{stroke:#2c5282!important;stroke-width:4!important;fill:#ddeafa!important}
+#graph line.edge:not(.chosen):not(:hover){stroke:#9bafbf!important}#graph .chosen.edge,#graph .edge:hover{stroke:#2c5282!important}
 #graph .nodeCode{font:700 12px system-ui;fill:#40536a;letter-spacing:.03em}
 body .ybars i,body .spark i,body .b{background:#486982!important}
 .journal{margin:0 auto;max-width:950px;padding:4vw 5vw;font-size:17px}.journal main,.journal header{display:block;padding:0;background:transparent}.journal h1{font-size:clamp(34px,5vw,56px);font-weight:400}
 .briefs{margin:16px 4%;font:15px/1.62 system-ui}.debateHead{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
-body details.case{padding:16px 20px;margin:12px 0;border:1px solid #d5dadb;border-left:3px solid #a4774d;border-radius:4px;line-height:1.65}body details.case summary{cursor:pointer;font-weight:650;font-size:17px}body details.case small{display:inline-block;font:600 13px system-ui;color:#885528;margin-right:10px}body details.case p{margin:12px 0;max-width:80ch}body details.case b{display:inline;font-size:14px;color:#485b78;margin-right:8px}.metricline{background:#f1f3f5;padding:10px;font-size:14px}
-body .hm td.cell{font-variant-numeric:tabular-nums}body .hm td.cell:hover{outline:2px solid #ae7542}
-body #methodChips button,body #methodResult button{background:#eef1f4;color:#253f5a}body #methodChips button[aria-pressed=true]{background:#233e5d;color:white}body #network .workspace{grid-template-columns:minmax(0,1fr) minmax(270px,28%)}@media(max-width:1100px){body #network .workspace{grid-template-columns:1fr}}body:has(#cross:checked) #signals{display:none}.briefs:not(:empty){border-top:1px solid #c9cdd2;padding-top:12px}.briefs>p{font-size:14px;color:#516073}body .case p b{display:inline}body .topbar a{color:white!important}body .hm td.cell{background-blend-mode:normal}body .layers #layers label:has(:checked){color:#714834}body .nodeCode{font-family:system-ui}body .toolbar{flex-wrap:wrap}body header:not(.journal header){background-color:#f7f6f2}body div[style*="background:#123d40"]{background:#192c43!important}
+body details.case{padding:16px 20px;margin:12px 0;border:1px solid #d5dadb;border-left:3px solid #a4774d;border-radius:4px;line-height:1.65}body details.case summary{cursor:pointer;font-weight:650;font-size:17px}body details.case small{display:inline-block;font:600 13px system-ui;color:#2c5282;margin-right:10px}body details.case p{margin:12px 0;max-width:80ch}body details.case b{display:inline;font-size:14px;color:#485b78;margin-right:8px}.metricline{background:#f1f3f5;padding:10px;font-size:14px}
+body .hm td.cell{font-variant-numeric:tabular-nums}body .hm td.cell:hover{outline:2px solid #2c5282}
+body #methodChips button,body #methodResult button{background:#eef1f4;color:#253f5a}body #methodChips button[aria-pressed=true]{background:#233e5d;color:white}body #network .workspace{grid-template-columns:minmax(0,1fr) minmax(270px,28%)}@media(max-width:1100px){body #network .workspace{grid-template-columns:1fr}}body:has(#cross:checked) #signals{display:none}.briefs:not(:empty){border-top:1px solid #c9cdd2;padding-top:12px}.briefs>p{font-size:14px;color:#516073}body .case p b{display:inline}body .topbar a{color:white!important}body .hm td.cell{background-blend-mode:normal}body .layers #layers label:has(:checked){color:#1e3a5f}body .nodeCode{font-family:system-ui}body .toolbar{flex-wrap:wrap}body header:not(.journal header){background-color:#fff}body div[style*="background:#123d40"]{background:#2c5282!important}
+/* Research portfolio · correspondence style */
+html{border-top:7px solid #2c5282;background:#fff}
+html body{--ink:#111827;--text:#1f2937;--muted:#4b5563;--border:#dce5ef;--line:#dce5ef;--soft:#f3f6fb;--paper:#fff;--ivory:#fff;--blue:#aac1dd;--green:#9eb8d3;--sage:#a9bdd4;--accent:#2c5282;--navy:#1e3a5f;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC","Microsoft YaHei",sans-serif;font-family:var(--sans)!important;color:#1f2937!important}
+body h1,body h2,body h3,body summary,body button,body input,body select{font-family:var(--sans)!important}
+body h1,body.journal h1{font-size:clamp(25px,2.5vw,36px);line-height:1.22;font-weight:700;color:var(--navy)!important;border-bottom:1.5px solid #4a6fa5;padding-bottom:10px;letter-spacing:-.02em;margin:22px 0 16px}
+body h2,body h3,body summary,body strong{color:var(--navy);font-weight:700}
+body a,body div[style*="e2f1ed"] a{color:var(--accent)!important;text-underline-offset:3px;text-decoration-color:#9bb3d2}
+body a:focus-visible,body button:focus-visible,body summary:focus-visible{outline:3px solid #4a6fa5;outline-offset:3px}
+body :is(.eyebrow,.eb,.topline,.folio){letter-spacing:.13em;text-transform:uppercase;font:700 12px/1.5 var(--sans);color:#2c5282}
+body .topbar,body .topbar a,html body div[style*="background:#123d40"],html body div[style*="background:#123d40"] a{background:#fff!important;color:#2c5282!important}
+body .topbar,body div[style*="background:#123d40"],body div[style*="background:#eff3fa"]{border-bottom:1px solid #dce5ef;font-family:var(--sans)!important}
+body :is(button,input,select,form,.metric,.layers,.filters,.notice,.relations,.graphWrap,.readme,.card,details,.panel,#inspector){border-radius:3px!important;box-shadow:none!important;border-color:#dce5ef!important}
+body :is(.metric,.notice,.readme,.filters,form,.layers,.stat,.card),body details.case,body .scopegrid article{background:#f3f6fb!important;border:1px solid #dce5ef!important;border-top:2px solid #4a6fa5!important;color:#1f2937!important}
+body details.case[open],body .case details[open]{background:#fff!important}
+body details.case summary{font-size:16px;line-height:1.5}
+body :is(.lang,#language,#swap){color:#2c5282!important;background:white!important;border:1px solid #aebfd8!important;border-radius:3px!important;font-weight:600}
+body a#swap{padding:5px 12px;text-decoration:none}
+body .metricline,body .case small,body .scopegrid small{color:#2c5282!important}
+body .journal,body.journal{line-height:1.6}
+body .briefs,body div[style*="e2f1ed"]{font-family:var(--sans)!important}
+body div[style*="e2f1ed"]{border-radius:0!important;border-left:3px solid #4a6fa5!important;font-size:15px!important}
+body footer{border-top:1px solid #dce5ef!important;color:#4b5563}
+body .folio{margin:0 0 10px}
+body.journal,body.scopegrid,body.evidence{max-width:1060px;margin:auto;padding:clamp(20px,4vw,48px) 5%;box-sizing:border-box}
+body.scopegrid article{border-radius:0}
+body.evidence header,body.journal header,body.scopegrid nav{padding-bottom:14px;border-bottom:1px solid #dce5ef}
+body.evidence header a:first-child,body.journal header a:first-child{margin-right:16px}
+body .hm td.cell{border-radius:1px}
+body #graph .node:not(.cross) circle{fill:#eaf0f9;stroke:#6687ad}
+body #graph .node text.nodeName{font-family:var(--sans);font-weight:650}
+body #graph line.edge:not(.chosen):not(:hover){stroke:#a8bed6!important}
+@media(max-width:640px){html{border-top-width:5px}body details.case{padding:12px}body .eyebrow{letter-spacing:.07em}body.journal,body.evidence,body.scopegrid{padding:20px 4%}body .case summary{overflow-wrap:anywhere}}
+
+body .note:not(.warn),body .badge,body .readme,body .relations{background:#f3f6fb!important;border-color:#aec4df!important;color:#243b58!important}body .lead,body .note,body .topline{color:#4b5563}body .toolbar :is(select,input){background:#fff}body #methodChips button[aria-pressed=true],body #apply,body nav button.active,body button[type=submit]{background:#2c5282!important;color:white!important}body .case details summary{color:#1e3a5f}body .case table{color:#1f2937}body.home .byline a:hover{text-decoration:underline}
