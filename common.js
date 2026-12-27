@@ -6,7 +6,7 @@ function shell(){
  let nav=tags('研究总览|机制图谱|机制分类|分歧与断点|证据库|研究方法|数据来源','Overview|Atlas|Classification|Research gaps|Evidence|Methods|Data sources')
  $('header').innerHTML='<div class="brand"><div><small>INDEPENDENT RESEARCH　 /　 NEUROSCIENCE</small><a class="author" href="'+link(0)+'">Dr. med. univ. Yawen Chi</a></div><button id="language">'+T('English','中文')+'</button></div><nav>'+nav.map((v,i)=>i===4?'':'<a '+(i===page?'aria-current="page"':'')+' href="'+link(i)+'">'+v+'</a>').join('')+'</nav>'
  $('#language').onclick=()=>location.hash=zh?'en':'zh'
- $('footer').innerHTML='<span>'+T('公开版仅展示匿名统计和文献概要。','Public edition · Anonymous counts and research summaries.')+'</span> <a href="mailto:fayechi76@gmail.com">'+T('联系作者索取来源','Request sources from the author')+' ↗</a>'
+ $('footer').innerHTML='<span>'+T('公开版仅展示匿名统计和文献概要。','Public edition · Anonymous counts and research summaries.')+' · '+T('© 2026 Yawen Chi. 版权所有，保留所有权利。','© 2026 Yawen Chi. All rights reserved.')+'</span> <a href="mailto:fayechi76@gmail.com">'+T('联系作者索取来源','Request sources from the author')+' ↗</a>'
  document.documentElement.lang=lang
 }
 function start(){if(location.hash==='#atlas'){location.replace(link(1));return}
