@@ -1,9 +1,9 @@
 'use strict';
-const $=s=>document.querySelector(s), C=window.catalogue, domains=C.groups, fine=domains.flatMap(g=>g.rows), exact=fine.filter(n=>n.key), all=domains.concat(fine), page=+document.body.dataset.page, root=page===1?'../':'',paths=['index.html','atlas/index.html','classification.html','findings.html','evidence.html','methods.html'];
+const $=s=>document.querySelector(s), C=window.catalogue, domains=C.groups, fine=domains.flatMap(g=>g.rows), exact=fine.filter(n=>n.key), all=domains.concat(fine), page=+document.body.dataset.page, root=page===1?'../':'',paths=['index.html','atlas/index.html','classification.html','findings.html','evidence.html','methods.html','data-sources.html'];
 let zh=location.hash==='#zh',lang=zh?'zh':'en';
 const T=(a,b)=>zh?a:b,fmt=n=>n.toLocaleString('en-US'),name=n=>n[lang],esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),link=(i,q='')=>root+paths[i]+q+'#'+lang, tags=(a,b)=>T(a.split('|'),b.split('|')),title=n=>n.code+' · '+name(n), by=k=>all.find(n=>n.code===k);
 function shell(){
- let nav=tags('研究总览|机制图谱|机制分类|分歧与断点|证据库|研究方法','Overview|Atlas|Classification|Research gaps|Evidence|Methods')
+ let nav=tags('研究总览|机制图谱|机制分类|分歧与断点|证据库|研究方法|数据来源','Overview|Atlas|Classification|Research gaps|Evidence|Methods|Data sources')
  $('header').innerHTML='<div class="brand"><div><small>INDEPENDENT RESEARCH　 /　 NEUROSCIENCE</small><a class="author" href="'+link(0)+'">Dr. med. univ. Yawen Chi</a></div><button id="language">'+T('English','中文')+'</button></div><nav>'+nav.map((v,i)=>i===4?'':'<a '+(i===page?'aria-current="page"':'')+' href="'+link(i)+'">'+v+'</a>').join('')+'</nav>'
  $('#language').onclick=()=>location.hash=zh?'en':'zh'
  $('footer').innerHTML='<span>'+T('公开版仅展示匿名统计和文献概要。','Public edition · Anonymous counts and research summaries.')+'</span> <a href="mailto:fayechi76@gmail.com">'+T('联系作者索取来源','Request sources from the author')+' ↗</a>'
