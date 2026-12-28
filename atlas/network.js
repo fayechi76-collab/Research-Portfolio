@@ -28,10 +28,10 @@ function facets(){
  $('#topic').value=a.some(n=>n.code===k)?k:''
 }
 function render(){
- let years=Array.from({length:21},(_,i)=>[2006+i,String(2006+i)])
+ let years=Array.from({length:22},(_,i)=>[2006+i,String(2006+i)])
  let sel=(k,l,a,any=T('全部','All'))=>'<label>'+l+'<select id="'+k+'">'+options(a,any)+'</select></label>'
  let pair=(k,l,a)=>sel(k,l,a.map((x,i)=>[i+1,x]))
- $('main').innerHTML='<h1>'+T('机制文献共现图谱','Mechanism co-occurrence atlas')+'</h1><p class="hint">'+T('先选疾病或机制，再点击搜索。菜单数字是可匹配的记录数。公开版仅展示匿名统计。','Start with a condition or a mechanism. Menu counts update before you search. Only anonymous data are public.')+'</p><form id="filters"><div class="filters base">'+
+ $('main').innerHTML='<h1>'+T('机制文献共现图谱','Mechanism co-occurrence atlas')+'</h1><p class="hint">'+T('留空搜索框查看历史匿名图谱。展开更多筛选条件，输入原文即可在独立的开放论文库中搜索，也可叠加下拉条件。','Leave article text blank for the historical anonymous atlas. Use More filters to search the separate open collection alone or with filters.')+'</p><form id="filters"><div class="filters base">'+
  sel('family',T('疾病组与研究领域','Disease Groups & Research Domains'),family().map((x,i)=>[i,x]))+
  sel('dis',T('疾病或临床标签','Condition or clinical label'),C.dis.map((n,i)=>[i,disease(i)]))+
  sel('domain',T('机制领域','Mechanism domain'),domains.map(n=>[n.code,title(n)]))+
@@ -39,9 +39,9 @@ function render(){
  taxonomyMarkup('design')+taxonomyMarkup('model')+
  '<div class="period">'+sel('from',T('发表年份 · 起始','Publication year · From'),years,T('最早年份','Earliest'))+sel('to',T('结束（含当年）','To (inclusive)'),years,T('最近年份','Latest'))+'</div></div>'+
  '<p class="hint index-notice">'+T('现有索引标签仍可筛选。扩展分类可逐级浏览；标记为尚未索引的子项须重读原文后才能统计。','Existing indexed labels remain searchable. Browse the expanded hierarchy; categories marked Not indexed require reannotation before counts are available.')+'</p>'+extraMarkup()+
- '<details id="more"><summary>'+T('更多筛选条件','More filters')+'</summary><div class="filters">'+pair('type',T('出版类型（自动标注）','Publication type (automated)'),tags('综述或证据综合|可能的原始研究或二次分析|类型未确定','Review or evidence synthesis|Possible original study or secondary analysis|Unclassified'))+
+ '<details id="more"><summary>'+T('更多筛选条件 · 搜文献','More filters · Article text')+'</summary><div class="filters">'+pair('type',T('出版类型（自动标注）','Publication type (automated)'),tags('综述或证据综合|可能的原始研究或二次分析|类型未确定','Review or evidence synthesis|Possible original study or secondary analysis|Unclassified'))+
  sel('journal',T('来源期刊','Journal'),C.journals.map((x,i)=>[i,x]))+
- '<label>'+T('主题、编号或同义词','Topic, code or synonym')+'<input id="q" type="search" placeholder="M3, GABA, sleep"></label></div><details id="research-more"><summary>'+T('研究细则','Research details')+'</summary><div class="filters advanced-tax">'+['analysis','purpose','source','analysisRole','time','environment','evidence'].map(taxonomyMarkup).join('')+'</div></details><div class="actions"><label><input id="cross" type="checkbox"> '+T('仅显示跨领域子项','Show cross-domain nodes only')+'</label><label><input id="alert" type="checkbox" checked> '+T('排除出版警示','Exclude publication alerts')+'</label></div><p class="hint">'+T('疾病组按现有的 21 个标签归并。帕金森病和额颞叶痴呆等尚无独立计数。20 个领域下 94 个子项中只有 19 个已有独立索引。新研究设计分类尚未重标，不能从旧混合标签推断精确研究设计。','Groups organize 21 existing clinical labels. Parkinson’s disease and frontotemporal dementia do not yet have separate counts. Only 19 of 94 topics have separate index tags. The expanded design framework has not yet been reannotated; mixed legacy labels cannot establish precise study types.')+'</p></details><div class="actions"><button class="primary" type="submit">'+T('搜索','Search')+'</button><button type="button" id="reset">'+T('重置','Reset')+'</button><span role="status" id="msg" class="muted"></span></div></form><div id="results"></div>'
+ '<label>'+T('文献内容','Search article text')+'<input id="q" autocomplete="off" maxlength="160" type="search" placeholder="Skyra"></label></div><details id="research-more"><summary>'+T('研究细则','Research details')+'</summary><div class="filters advanced-tax">'+['analysis','purpose','source','analysisRole','time','environment','evidence'].map(taxonomyMarkup).join('')+'</div></details><div class="actions"><label><input id="cross" type="checkbox"> '+T('仅显示跨领域子项','Show cross-domain nodes only')+'</label><label><input id="alert" type="checkbox" checked> '+T('排除出版警示','Exclude publication alerts')+'</label></div><p class="hint">'+T('疾病组按现有的 21 个标签归并。帕金森病和额颞叶痴呆等尚无独立计数。20 个领域下 94 个子项中只有 19 个已有独立索引。新研究设计分类尚未重标，不能从旧混合标签推断精确研究设计。','Groups organize 21 existing clinical labels. Parkinson’s disease and frontotemporal dementia do not yet have separate counts. Only 19 of 94 topics have separate index tags. The expanded design framework has not yet been reannotated; mixed legacy labels cannot establish precise study types.')+'</p></details><div class="actions"><button class="primary" type="submit">'+T('搜索','Search')+'</button><button type="button" id="reset">'+T('重置','Reset')+'</button><span role="status" id="msg" class="muted"></span></div></form><div id="results"></div>'
  for(let k of selectIds)$('#'+k).value=state[k]||'';initTax();initExtra()
  $('#cross').checked=!!state.cross;$('#alert').checked=state.alert!==false;$('#more').open=!!(state.journal||state.cross||state.type||state.q||!$('#alert').checked||Object.keys(taxAxes).some(a=>!['design','model'].includes(a)&&((state.taxa||{})[a]||[]).length));$('#research-more').open=Object.keys(taxAxes).some(a=>!['design','model'].includes(a)&&((state.taxa||{})[a]||[]).length)
  facets()
@@ -55,6 +55,8 @@ function render(){
   $('#msg').textContent=T('条件已修改，请搜索以更新结果。','Search to apply changes.')
  }
  $('#q').onchange=facets
+ $('#q').insertAdjacentHTML('afterend','<small>'+ (ready?T('开放库 · 标题 323，摘要 301，关键词 307，正文 323。按原文连续匹配。','Open collection · 323 titles, 301 abstracts, 307 keyword sets, 323 body texts. Literal match.'):T('开放索引未加载，暂不可查原文。','Open index unavailable.'))+'</small>')
+ $('#q').disabled=!ready
  $('#filters').onsubmit=e=>{e.preventDefault();let next=formState()
  if(next.from&&next.to&&next.from>next.to){$('#msg').textContent=T('年份顺序有误，保留上次结果。','Invalid year range. Previous results retained.');return}
  state=next;v=null;selected='';level=!!(state.cross||selectedTopics(state).some(k=>k.includes('.')));facets();update()}
@@ -79,17 +81,14 @@ function gridCompare(){
  bind($('#view'))
 }
 function matches(s){
- let q=(s.q||'').toLowerCase(),keys=new Set(),orig=new Set()
- if(q){
- for(let n of domains.concat(exact))if(/^m\d+(\.\d+)?$/.test(q)?n.code.toLowerCase()===q:(n.zh+' '+n.en).toLowerCase().includes(q))keys.add(n.code)
- C.names.forEach((n,i)=>{if(!/^m\d/.test(q)&&[n.zh,n.en,...n.alias].some(w=>w.toLowerCase().includes(q)))orig.add(i)})
- }
+ let q=(s.q||'').trim().toLowerCase();contentMatches(q)
  const group=s.dis!==''&&s.dis!==undefined?[+s.dis]:s.family!==''&&s.family!==undefined?sets[+s.family]:[], extra=(s.extraDis||[]).map(Number),topics=selectedTopics(s),tax=taxPredicate(s);
  const cond=r=>!group.length&&!extra.length|| (s.disMode==='all'?(!group.length||r[1].some(i=>group.includes(i)))&&extra.every(i=>r[1].includes(i)):r[1].some(i=>group.includes(i)||extra.includes(i)));
  const top=r=>{if(!topics.length)return true;let yes=k=>k.includes('.')?r[6].includes(k):r[5].includes(+k.slice(1));return s.topicMode==='any'?topics.some(yes):topics.every(yes)};
- return data.filter(r=>(!s.cross||r[6].some(k=>by(k).cross))&&(s.alert===false||!r[4])&&(!s.journal||r[7]===+s.journal)&&cond(r)&&top(r)&&tax(r)&&(!s.method||r[2].includes(+s.method))&&(!s.from||r[0]>=+s.from)&&(!s.to||r[0]<=+s.to)&&(!s.type||+s.type===r[3])&&(!s.model||r[8].includes([0,0,19,10,17][+s.model]))&&(!q||r[9].some(i=>orig.has(i))||r[6].some(k=>keys.has(k))||r[5].some(k=>keys.has('M'+k))))
+ return (q?openRows:data).filter(r=>(!s.cross||r[6].some(k=>by(k).cross))&&(s.alert===false||!r[4])&&(!s.journal||r[7]===+s.journal)&&cond(r)&&top(r)&&tax(r)&&(!s.method||r[2].includes(+s.method))&&(!s.from||r[0]>=+s.from)&&(!s.to||r[0]<=+s.to)&&(!s.type||+s.type===r[3])&&(!s.model||r[8].includes([0,0,19,10,17][+s.model]))&&(!q||textHits.has(r[11])))
 }
 function update(){
+ if(state.q && Object.values(state.taxa||{}).some(ids=>ids.length)){ $('#results').textContent=T('开放论文尚无研究细则索引，请清除研究设计、模型与研究细则后再查。','Study taxonomies are not indexed for open text. Clear study filters to search.');return }
  let pending=unavailable(state);if(pending.length){rows=[];selected='';$('#msg').textContent=T('所选分类尚未索引，未计算结果。','Selected categories are not indexed; no results calculated.');$('#results').innerHTML='<div class="note pending-results"><b>'+T('尚未索引，不能计算','Not indexed — no counts available')+'</b><p>'+pending.map(esc).join(' · ')+'</p><p>'+T('待真实文献重标后可进行交叉查询。这不是零篇文献。可选择现有索引标签继续浏览。','These selections will be searchable after reannotation. This does not mean zero studies. Choose existing indexed labels to continue.')+'</p></div>';return}
  rows=matches(state);$('#msg').textContent=v&&!v.key&&!v.rows?T('该子项没有独立计数，当前显示所属领域。','No separate count. Showing parent domain.'):'';show()
 }
@@ -97,7 +96,7 @@ function show(){
  res=calc(rows,level,state.cross);let r=res
  let metrics=tags('匹配记录|命中领域|独立子项|当前层级配对','Records|Domains|Indexed topics|Pairs at this level')
  $('#results').innerHTML='<div class="metrics">'+[rows.length,r.d,r.f,r.edges.length].map((x,i)=>'<div><b>'+fmt(x)+'</b>'+metrics[i]+'</div>').join('')+'</div>'
- if(!rows.length){$('#results').innerHTML+='<p class="note">'+T('没有匹配记录。请放宽条件。','No matches. Broaden the filters.')+'</p>';return}
+ excerpts();if(!rows.length){$('#results').innerHTML+='<p class="note">'+T('没有匹配记录。请放宽条件。','No matches. Broaden the filters.')+'</p>';return}
  let yr=Object.entries(r.years),mx=Math.max(...Object.values(r.years))
  $('#results').innerHTML+='<div class="row"><div class="actions"><button id="net" aria-pressed="'+(!heat&&!compare)+'">'+T('共现网络','Network')+'</button><button id="heat" aria-pressed="'+heat+'">'+T('主题交叉热图','Topic comparison')+'</button><button id="compare" aria-pressed="'+compare+'">'+T('疾病 × 机制','Condition × mechanism')+'</button></div><div class="actions"><button id="domains" aria-pressed="'+!level+'">'+T('领域','Domains')+'</button><button id="fine" aria-pressed="'+level+'">'+T('独立子项','Indexed topics')+'</button></div></div><div id="view"></div><div id="detail" tabindex="-1"></div><p class="hint">'+T('本层级没有对应标签的记录：','Records without a tag at this level: ')+fmt(r.unassigned)+' · '+T('已有标签但缺研究设计：','Tagged but lacking a design group: ')+fmt(r.none)+' · <a href="'+link(5)+'">'+T('统计口径','Counting rules')+'</a></p><h2>'+T('匹配记录的发表年份','Publication year of matched records')+'</h2><div class="scroll"><div class="year" style="min-width:'+Math.max(yr.length*44,120)+'px">'+yr.map(([y,n])=>'<div>'+fmt(n)+'<i style="height:'+Math.max(2,100*n/mx)+'px"></i>'+y+'</div>').join('')+'</div>'
  let js=Array(C.journals.length).fill(0);for(let r of rows)js[r[7]]++
@@ -176,4 +175,47 @@ function graph(){
  s.addEventListener('click',e=>{if(moved){e.stopPropagation();moved=false}},true)
 }
 window.onresize=fit;document.onfullscreenchange=fit;document.onkeydown=e=>{if(e.key==='Escape'&&$('#viewport')){$('#viewport').classList.remove('full');fit()}}
-start()
+let textIndex=[]
+let lastText=null, textHits=new Map(), latestPos=0
+function contentMatches(q){
+ if(lastText===q)return
+ const found=new Map()
+ if(q){
+ const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+'),'iu')
+ textIndex.forEach((fields,i)=>{const a=[];fields.forEach((s,j)=>{const m=re.exec(s);if(m)a.push([j,m.index,m[0].length])});if(a.length)found.set(i,a)})
+ }
+ textHits=found;lastText=q
+}
+function excerpts(){
+ const q=(state.q||'').trim().toLowerCase()
+ if(!q)return
+ contentMatches(q)
+ const names=tags('标题|摘要|关键词|MeSH|正文','Title|Abstract|Keywords|MeSH|Body')
+ let root=document.createElement('section');root.className='hitbox'
+ $('#results').querySelector('.metrics').after(root)
+ let list=rows.slice().sort((a,b)=>textHits.get(a[11])[0][0]-textHits.get(b[11])[0][0])
+ let pos=0
+ function paintHits(){
+ root.innerHTML='<p>'+T('开放论文 323 篇 · 独立于历史图谱。疾病与机制为词表候选，未核验出版警示。','323 open papers · Separate from historical atlas. Provisional term tags. Publication alerts not verified.')+'</p><b>'+T('文献内容包含','Contains')+' “'+esc(q)+'” · '+fmt(list.length)+'</b><p>'+T('全库文字命中 ','Text hits before filters ')+fmt(textHits.size)+' · '+T('筛选后 ','After filters ')+fmt(list.length)+'</p>'
+ if(!list.length){root.insertAdjacentHTML('beforeend',T('未命中可检索文本，不能据此判断没有相关研究。','No indexed text matched. Coverage is incomplete.'));return}
+ for(let r of list.slice(pos,pos+10)){
+ let [f,id,doi,design,lic,credit,pmc]=docs[r[11]],parts=textHits.get(r[11])
+ let p=parts.map(([j,i,n])=>'<p><b>'+names[j]+(j===4?' ¶'+f[j].slice(0,i).split('\n').length:'')+'</b> '+(i>90?'…':'')+esc(f[j].slice(Math.max(0,i-90),i))+'<mark>'+esc(f[j].slice(i,i+n))+'</mark>'+esc(f[j].slice(i+n,i+n+125))+(i+n+125<f[j].length?'…':'')+'</p>').join('')
+ root.insertAdjacentHTML('beforeend','<article><strong>'+esc(f[0])+'</strong><p>'+esc(C.journals[r[7]])+' · '+r[0]+' · '+(/^\d+$/.test(id)?'<a target="_blank" rel="noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/'+id+'/">PMID '+id+'</a>':'')+' '+esc(doi)+'</p>'+p+'<small>'+esc(credit)+' · <a href="https://pmc.ncbi.nlm.nih.gov/articles/'+pmc+'/" target="_blank" rel="noreferrer">'+pmc+'</a> · <a href="'+esc(lic)+'" rel="noreferrer" target="_blank">CC BY</a> · '+T('提取及重排文本','Extracted and reformatted text')+'</small><details><summary>'+T('阅读已有文本','Read available text')+'</summary><p>'+esc(design)+'</p>'+f.slice(1).map((s,k)=>s?'<h4>'+names[k+1]+'</h4><p style="white-space:pre-line">'+esc(s)+'</p>':'').join('')+'<small>'+esc(credit)+' '+esc(lic)+'</small></details></article>')
+ }
+ root.insertAdjacentHTML('beforeend','<button id="hitPrev">'+T('上一页','Previous')+'</button> '+(pos+1)+'–'+Math.min(pos+10,list.length)+' <button id="hitNext">'+T('下一页','Next')+'</button>')
+ for(let [k,n] of [['hitPrev',-10],['hitNext',10]]){let b=$('#'+k);b.disabled=pos+n<0||pos+n>=list.length;b.onclick=()=>{pos+=n;paintHits();root.scrollIntoView()}}
+ }
+ paintHits()
+}
+
+let ready=false,docs=[],openRows=[]
+;(async()=>{
+ try {
+ const raw=Uint8Array.from(atob(window.oaChunks.join('')),x=>x.charCodeAt(0))
+ const [journals,r,d]=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+ if(d.length!==323||r.length!==323)throw Error('Incomplete')
+ C.journals=journals;openRows=r;docs=d;textIndex=d.map(x=>x[0]);ready=true
+ }catch(e){console.warn('Open text unavailable')}
+ start()
+})()
