@@ -32,7 +32,7 @@ function render(){
  let sel=(k,l,a,any=T('全部','All'))=>'<label>'+l+'<select id="'+k+'">'+options(a,any)+'</select></label>'
  let pair=(k,l,a)=>sel(k,l,a.map((x,i)=>[i+1,x]))
  $('main').innerHTML='<h1>'+T('机制文献共现图谱','Mechanism co-occurrence atlas')+'</h1><p class="hint">'+T('先选疾病或机制，再点击搜索。菜单数字是可匹配的记录数。公开版仅展示匿名统计。','Start with a condition or a mechanism. Menu counts update before you search. Only anonymous data are public.')+'</p><form id="filters"><div class="filters base">'+
- sel('family',T('疾病组','Disease group'),family().map((x,i)=>[i,x]))+
+ sel('family',T('疾病组与研究领域','Disease Groups & Research Domains'),family().map((x,i)=>[i,x]))+
  sel('dis',T('疾病或临床标签','Condition or clinical label'),C.dis.map((n,i)=>[i,disease(i)]))+
  sel('domain',T('机制领域','Mechanism domain'),domains.map(n=>[n.code,title(n)]))+
  sel('topic',T('细分主题','Specific topic'),exact.map(n=>[n.code,title(n)]))+
