@@ -44,8 +44,8 @@ const azOrder=new Intl.Collator('en',{sensitivity:'base',numeric:true})
 const conditionOrder=(i,j)=>azOrder.compare(disease(+i,false),disease(+j,false))
 const originalChoices=extraChoices
 extraChoices=function(axis){const a=originalChoices(axis);return axis==='dis'?a.sort(([i],[j])=>conditionOrder(i,j)):a}
-const selectIds=['scope','family','dis','domain','topic','from','to','type','journal','q']
-function formState(){let s={};for(let k of selectIds)s[k]=$('#'+k).value.trim();s.cross=$('#cross').checked;s.alert=$('#alert').checked;return {...s,...readTax(),...getExtra()}}
+const selectIds=['family','dis','domain','topic','from','to','type','journal','q']
+function formState(){let s={scope:state.scope||''};for(let k of selectIds)s[k]=$('#'+k).value.trim();s.cross=$('#cross').checked;s.alert=$('#alert').checked;return {...s,...readTax(),...getExtra()}}
 function facets(){
  let s=formState(),d=s.dis,k=s.topic
  let ids=s.family?sets[+s.family]:[...new Set(sets.flat())]
@@ -66,19 +66,21 @@ function render(){
  let years=Array.from({length:22},(_,i)=>[2006+i,String(2006+i)])
  let sel=(k,l,a,any=T('全部','All'))=>'<label>'+l+'<select id="'+k+'">'+options(a,any)+'</select></label>'
  let pair=(k,l,a)=>sel(k,l,a.map((x,i)=>[i+1,x]))
- $('main').innerHTML='<h1>'+T('机制文献共现图谱','Mechanism co-occurrence atlas')+'</h1><p class="hint">'+T('94 项词表已用于 323 篇开放论文。历史库单独统计，未全量重标。','All 94 topics were screened in 323 open papers. The historical collection retains its original tags.')+'</p><form id="filters"><div class="filters base">'+
- sel('scope',T('数据范围','Collection'),[['history',T('历史图谱 · 19 个旧子项','Historical atlas · 19 legacy topics')]],T('开放全文 · 94 个子项','Open full text · 94 topics'))+
+ const archived=state.scope==='history'
+ const switcher='<div class="actions" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0"><button type="button" id="openAtlas" aria-pressed="'+!archived+'">'+T('开放全文','Open full text')+'</button><button type="button" id="archiveAtlas" aria-pressed="'+archived+'">'+T('历史图谱','Historical atlas')+'</button></div>'
+ $('main').innerHTML='<h1>'+T('机制文献共现图谱','Mechanism co-occurrence atlas')+'</h1>'+switcher+'<p class="hint">'+(archived?T('104,212 条历史记录，保留原始标注。仅开放全文支持全部 94 项。','104,212 historical records with original tags. All 94 topics are available in Open full text.'):T('323 篇开放论文已按 94 个主题筛查。','323 open papers screened across 94 topics.'))+'</p><form id="filters"><div class="filters base">'+
  sel('family',T('疾病组与研究领域','Disease Groups & Research Domains'),family().map((x,i)=>[i,x]).sort(([i],[j])=>azOrder.compare(sections[i][1],sections[j][1])))+
  sel('dis',T('疾病或临床标签','Condition or clinical label'),C.dis.map((n,i)=>[i,disease(i)]))+
  sel('domain',T('机制领域','Mechanism domain'),domains.map(n=>[n.code,title(n)]))+
  sel('topic',T('细分主题','Specific topic'),exact.map(n=>[n.code,title(n)]))+
  taxonomyMarkup('design')+taxonomyMarkup('model')+
  '<div class="period">'+sel('from',T('发表年份 · 起始','Publication year · From'),years,T('最早年份','Earliest'))+sel('to',T('结束（含当年）','To (inclusive)'),years,T('最近年份','Latest'))+'</div></div>'+
- '<p class="hint index-notice">'+T('新增主题、扩展疾病组或原文搜索使用开放库。研究设计细则请选历史图谱。数字为词语命中的篇数，不能证明机制关系。','New topics, expanded conditions and text searches use the open collection. Select the historical atlas for detailed study filters. Counts reflect term matches, not mechanistic evidence.')+'</p>'+extraMarkup()+
+ '<p class="hint index-notice">'+(archived?T('选用开放库专属主题、扩展分组或全文检索后，搜索会切换到开放全文。','Open-only topics, expanded groups and text searches switch to Open full text.'):T('词语共现不能证明机制关联。研究设计细则可在历史图谱中筛选。','Term matches are provisional. Detailed study filters are available in Historical atlas.'))+'</p>'+extraMarkup()+
  '<details id="more"><summary>'+T('更多筛选条件 · 搜文献','More filters · Article text')+'</summary><div class="filters">'+pair('type',T('出版类型（自动标注）','Publication type (automated)'),tags('综述或证据综合|可能的原始研究或二次分析|类型未确定','Review or evidence synthesis|Possible original study or secondary analysis|Unclassified'))+
  sel('journal',T('来源期刊','Journal'),C.journals.map((x,i)=>[i,x]))+
  '<label>'+T('文献内容','Search article text')+'<input id="q" autocomplete="off" maxlength="160" type="search" placeholder="Skyra"></label></div><details id="research-more"><summary>'+T('研究细则','Research details')+'</summary><div class="filters advanced-tax">'+['analysis','purpose','source','analysisRole','time','environment','evidence'].map(taxonomyMarkup).join('')+'</div></details><div class="actions"><label><input id="cross" type="checkbox"> '+T('仅显示跨领域子项','Show cross-domain nodes only')+'</label><label><input id="alert" type="checkbox" checked> '+T('排除出版警示','Exclude publication alerts')+'</label></div><p class="hint">'+T('22 组，71 个可重叠标签。新增标签按可用原文匹配，仅作候选。20 个领域下 94 个子项中只有 19 个已有独立索引。新研究设计分类尚未重标，不能从旧混合标签推断精确研究设计。','22 groups, 71 overlapping labels. New labels are provisional text matches. Only 19 of 94 topics have separate index tags. The expanded design framework has not yet been reannotated; mixed legacy labels cannot establish precise study types.')+'</p></details><div class="actions"><button class="primary" type="submit">'+T('搜索','Search')+'</button><button type="button" id="reset">'+T('重置','Reset')+'</button><span role="status" id="msg" class="muted"></span></div></form><div id="results"></div>'
- if(!ready)state.scope='history';for(let k of selectIds)$('#'+k).value=state[k]||'';initTax();initExtra()
+ for(const [id,scope] of [['openAtlas',''],['archiveAtlas','history']])$('#'+id).onclick=()=>{if((state.scope||'')===scope)return;state={scope};selected='';v=null;matrixAxis='legacy';matrixParent='';level=heat=compare=percent=false;history.replaceState(null,'',location.pathname+location.hash);render()}
+ for(let k of selectIds)$('#'+k).value=state[k]||'';initTax();initExtra()
  $('#cross').checked=!!state.cross;$('#alert').checked=state.alert!==false;$('#more').open=!!(state.journal||state.cross||state.type||state.q||!$('#alert').checked||Object.keys(taxAxes).some(a=>!['design','model'].includes(a)&&((state.taxa||{})[a]||[]).length));$('#research-more').open=Object.keys(taxAxes).some(a=>!['design','model'].includes(a)&&((state.taxa||{})[a]||[]).length)
  facets()
  $('#filters').oninput=e=>{
@@ -95,8 +97,8 @@ function render(){
  $('#q').disabled=!ready
  $('#filters').onsubmit=e=>{e.preventDefault();let next=formState()
  if(next.from&&next.to&&next.from>next.to){$('#msg').textContent=T('年份顺序有误，保留上次结果。','Invalid year range. Previous results retained.');return}
- if(useOpen(next)){next.scope='';$('#scope').value=''}state=next;v=null;selected='';level=!!(state.cross||selectedTopics(state).some(k=>k.includes('.')));facets();update()}
- $('#reset').onclick=()=>{state={};matrixAxis='legacy';matrixParent='';level=heat=compare=percent=false;selected='';v=null;history.replaceState(null,'',location.pathname+location.hash);render()}
+ if(next.scope==='history'&&useOpen(next)){next.scope='';state=next;v=null;selected='';level=!!(state.cross||selectedTopics(state).some(k=>k.includes('.')));render();return}state=next;v=null;selected='';level=!!(state.cross||selectedTopics(state).some(k=>k.includes('.')));facets();update()}
+ $('#reset').onclick=()=>{state={scope:state.scope||''};matrixAxis='legacy';matrixParent='';level=heat=compare=percent=false;selected='';v=null;history.replaceState(null,'',location.pathname+location.hash);render()}
  update()
 }
 function gridCompare(){
