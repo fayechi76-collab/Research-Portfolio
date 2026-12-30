@@ -79,7 +79,7 @@ function render(){
  '<p class="hint index-notice">'+(archived?T('扩展主题或文本检索切换至统一文献索引。','Expanded topics or text searches use the unified literature index.'):T('词语共现不是机制证据。基础题录支持标题、候选机制与部分研究设计/对象索引。其余研究细则尚未覆盖。','Co-occurrence is not mechanistic evidence. Citation-only records support titles, provisional mechanism tags and partial design/model facets; other study taxonomies remain unindexed.'))+'</p>'+extraMarkup()+
  '<details id="more"><summary>'+T('更多筛选条件 · 搜文献','More filters · Article text')+'</summary><div class="filters">'+pair('type',T('出版类型（自动标注）','Publication type (automated)'),tags('综述或证据综合|可能的原始研究或二次分析|类型未确定','Review or evidence synthesis|Possible original study or secondary analysis|Unclassified'))+
  sel('journal',T('来源期刊','Journal'),C.journals.map((x,i)=>[i,x]))+
- '<label>'+T('文献内容','Search article text')+'<input id="q" autocomplete="off" maxlength="160" type="search" placeholder="Skyra"></label></div><details id="research-more"><summary>'+T('研究细则','Research details')+'</summary><div class="filters advanced-tax">'+['analysis','purpose','source','analysisRole','time','environment','evidence'].map(taxonomyMarkup).join('')+'</div></details><div class="actions"><label><input id="cross" type="checkbox"> '+T('仅显示跨领域子项','Show cross-domain nodes only')+'</label><label><input id="alert" type="checkbox" checked> '+T('排除出版警示','Exclude publication alerts')+'</label></div><p class="hint">'+T('22 组，71 个可重叠标签。新增标签按可用原文匹配，仅作候选。20 个领域下 94 个子项中只有 19 个已有独立索引。新研究设计分类尚未重标，不能从旧混合标签推断精确研究设计。','22 groups, 71 overlapping labels. New labels are provisional text matches. Only 19 of 94 topics have separate index tags. The expanded design framework has not yet been reannotated; mixed legacy labels cannot establish precise study types.')+'</p></details><div class="actions"><button class="primary" type="submit">'+T('搜索','Search')+'</button><button type="button" id="reset">'+T('重置','Reset')+'</button><span role="status" id="msg" class="muted"></span></div></form><div id="results"></div>'
+ '<label>'+T('文献内容','Search article text')+'<input id="q" autocomplete="off" maxlength="160" type="search" placeholder="Skyra"></label></div><details id="research-more"><summary>'+T('研究细则','Research details')+'</summary><div class="filters advanced-tax">'+['analysis','purpose','source','analysisRole','time','environment','evidence'].map(taxonomyMarkup).join('')+'</div></details><div class="actions"><label><input id="cross" type="checkbox"> '+T('仅显示跨领域子项','Show cross-domain nodes only')+'</label><label><input id="alert" type="checkbox" checked> '+T('排除出版警示','Exclude publication alerts')+'</label></div><p class="hint">'+T('22 组，71 个可重叠标签。新增标签按可用原文匹配，仅作候选。统一库覆盖 20 个领域 94 个候选子项；历史档案 19 个。研究设计及对象筛选按当前已接入的候选索引计数，缺项不代表零。','22 groups, 71 overlapping labels. New labels are provisional text matches. The unified index covers 94 provisional topics in 20 domains; the historical archive covers 19. Design and population filters count available provisional annotations; unindexed fields do not mean zero.')+'</p></details><div class="actions"><button class="primary" type="submit">'+T('搜索','Search')+'</button><button type="button" id="reset">'+T('重置','Reset')+'</button><span role="status" id="msg" class="muted"></span></div></form><div id="results"></div>'
  for(const [id,scope] of [['openAtlas',''],['archiveAtlas','history']])$('#'+id).onclick=()=>{if((state.scope||'')===scope)return;state={scope};selected='';v=null;matrixAxis='legacy';matrixParent='';evSet.clear();evidenceView=false;rankAll=false;branch='';level=heat=compare=percent=false;history.replaceState(null,'',location.pathname+location.hash);render()}
  for(let k of selectIds)$('#'+k).value=state[k]||'';initTax();initExtra()
  $('#cross').checked=!!state.cross;$('#alert').checked=state.alert!==false;$('#more').open=!!(state.journal||state.cross||state.type||state.q||!$('#alert').checked||Object.keys(taxAxes).some(a=>!['design','model'].includes(a)&&((state.taxa||{})[a]||[]).length));$('#research-more').open=Object.keys(taxAxes).some(a=>!['design','model'].includes(a)&&((state.taxa||{})[a]||[]).length)
@@ -104,24 +104,27 @@ function render(){
  update()
 }
 let evidenceView=false,evSet=new Set(),rankAll=false,branch='',baseRows=[]
-const relData={}
-const evidenceNames=()=>tags('待评价|L1 仅提及|L2 实际测量|L3 统计检验|L4 实验检验','Unassessed|L1 Mention|L2 Measurement|L3 Statistical test|L4 Experimental test')
+const relData=window.atlasReviewedRelations||null
+const evidenceNames=()=>tags('待评价 / 无收录关系|L1 仅提及|L2 实际测量|L3 统计检验|L4 实验检验','Unassessed / no indexed relation|L1 Mention|L2 Measurement|L3 Statistical test|L4 Experimental test')
 function rels(r){
- if(!(useOpen(state)))return []
- let key=docs[r[11]]?.[1],a=relData[key]||[]
- return a.filter(x=>(!state.topic||x[1]===state.topic)&&(!state.domain||x[1].split('.')[0]===state.domain)&&(!conditionChoices(state).length||conditionChoices(state).some(i=>x[2].includes(i))))
+ if(!relData||!useOpen(state)||!Number.isInteger(r[11])||r[11]<0||r[11]>=openFullCount)return []
+ const doc=docs[r[11]],entry=doc&&relData[doc[6]]
+ if(!entry||String(doc[1])!==entry.pmid||!String(doc[4]).startsWith('https://creativecommons.org/licenses/by/'))return []
+ const topics=selectedTopics(state),conditions=conditionChoices(state)
+ return entry.relations.filter(x=>r[6].includes(x[1])&&x[2].every(i=>r[1].includes(i))&&(!topics.length||topics.some(k=>k===x[1]||k===x[1].split('.')[0]))&&(!conditions.length||conditions.some(i=>x[2].includes(i)))&&(!state.cross||by(x[1])?.cross))
 }
 function eligible(r){if(!evSet.size)return true;let a=rels(r);return a.length?a.some(x=>evSet.has(x[0])):evSet.has(0)}
 function evUI(){
- let count=[0,0,0,0,0]
- for(let r of baseRows){let a=rels(r);if(!a.length)count[0]++;else for(let k of new Set(a.map(x=>x[0])))count[k]++}
- const btn=(k,l)=>'<button data-ev="'+k+'" aria-pressed="'+(k<0?!evSet.size:evSet.has(k))+'">'+esc(l)+'</button>'
- const labels=evidenceNames()
- $('#evbar').innerHTML='<div class="actions">'+btn(-1,T('全部','All')+' · '+fmt(baseRows.length))+[1,2,3,4,0].map(i=>btn(i,labels[i]+' · '+fmt(count[i]))).join('')+'</div><p class="hint">'+T('按已标注关系筛选论文，可多选。待评价不等于仅提及。图中其他标签仍表示共现。','Filter papers by annotated relations. Select multiple levels. Unassessed is distinct from mention. Other tags still indicate co-occurrence.')+'</p>'
- $('#evbar').querySelectorAll('button').forEach(b=>b.onclick=()=>{let k=+b.dataset.ev;if(k<0)evSet.clear();else if(evSet.has(k))evSet.delete(k);else evSet.add(k);selected='';show()})
+ let count=[0,0,0,0,0],relationCount=[0,0,0,0,0]
+ for(let r of baseRows){let a=rels(r);if(!a.length)count[0]++;else{for(let k of new Set(a.map(x=>x[0])))count[k]++;for(let x of a)relationCount[x[0]]++}}
+ const btn=(k,l,disabled=false)=>'<button data-ev="'+k+'" '+(disabled?'disabled ':'')+'aria-pressed="'+(k<0?!evSet.size:evSet.has(k))+'">'+esc(l)+'</button>'
+ const labels=evidenceNames(),indexed=!!relData&&useOpen(state),den=baseRows.length
+ const covered=den-count[0]
+ $('#evbar').innerHTML='<div class="actions">'+btn(-1,T('全部','All')+' · '+fmt(den))+[1,2,3,4,0].map(i=>btn(i,labels[i]+' · '+(indexed?(i!==0&&!count[i]?T('0 已收录','0 indexed'):fmt(count[i])):T('未索引','Not indexed')),!indexed)).join('')+'</div><p class="hint">'+(indexed?T('精选关系：当前筛选 '+fmt(covered)+' / '+fmt(den)+' 篇有对应标注；各级计数为篇数，可重复。AI 原文文本核验，非科学终审。0 已收录不代表无研究；其余未评价。','Selected relations: '+fmt(covered)+' / '+fmt(den)+' matching papers have indexed relations; level counts are papers and may overlap. AI text-checked, not final scientific review. Zero indexed does not mean no research; others unassessed.'):T('该索引没有可用关系标注。不是零篇文献。','Relation annotations unavailable for this index; this does not mean zero studies.'))+' '+T('图中其他标签仍是共现。','Other graph tags still indicate co-occurrence.')+'</p>'
+ $('#evbar').querySelectorAll('button:not(:disabled)').forEach(b=>b.onclick=()=>{let k=+b.dataset.ev;if(k<0)evSet.clear();else if(evSet.has(k))evSet.delete(k);else evSet.add(k);selected='';show()})
  if(!evidenceView)return
  let entries=rows.flatMap(r=>rels(r).filter(x=>!evSet.size||evSet.has(x[0])).map(x=>[r,x]))
- $('#view').innerHTML='<h2>'+T('关系证据','Evidence by relationship')+'</h2><p>'+T('当前筛选有可用关系标注的记录','Records with available annotations')+' · '+fmt(baseRows.length-count[0])+' / '+fmt(baseRows.length)+'</p><p>'+T('L3 包括未检出差异的统计检验。L4 要求干预、对照和目标结局测量，方向另记。零条仅表示尚无对应标注。','L3 includes null results. L4 requires intervention, comparator and measured outcome. Direction is separate. Zero means no matching annotation.')+'</p>'+entries.map(([r,x])=>'<p><b>'+labels[x[0]]+' · '+x[1]+' · PMID '+esc(docs[r[11]][1])+'</b><br>'+esc(T(x[3],x[4]))+'</p>').join('')
+ $('#view').innerHTML='<h2>'+T('精选关系证据','Selected relationship evidence')+'</h2><p>'+T('当前展示关系','Displayed relations')+' · '+fmt(entries.length)+' · '+T('L1/L2/L3/L4 关系数（筛选后）','L1/L2/L3/L4 relationships (matching filters)')+' · '+relationCount.slice(1).map(fmt).join(' / ')+'</p><p>'+T('L3 为实际统计检验，可含阴性结果；L4 核对操纵、比较及结局，不等同于支持或人类因果。已存文本未包含图表和补充材料。','L3 is a statistical test, including null results; L4 checks manipulation, comparison and outcome, not proof of support or human causation. Cached prose excluded figures and supplements.')+'</p>'+entries.map(([r,x])=>{let d=docs[r[11]];return '<article class="relation-entry"><p><b>'+esc(labels[x[0]])+' · '+esc(x[1])+' · '+esc(x[2].map(i=>disease(i)).join(' / '))+'</b></p><p>'+esc(T(x[3],x[4]))+'</p><small>'+esc(d[0][0])+' · <a target="_blank" rel="noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/'+d[1]+'/">PMID '+d[1]+'</a> · <a target="_blank" rel="noreferrer" href="https://pmc.ncbi.nlm.nih.gov/articles/'+d[6]+'/">'+d[6]+'</a> · '+esc(d[5])+' · <a target="_blank" rel="noreferrer" href="'+esc(d[4])+'">CC BY</a></small></article>'}).join('')
 }
 function ranking(){
  const here=$('#ranking')
