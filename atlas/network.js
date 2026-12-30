@@ -79,7 +79,7 @@ function render(){
  '<details id="more"><summary>'+T('更多筛选条件 · 搜文献','More filters · Article text')+'</summary><div class="filters">'+pair('type',T('出版类型（自动标注）','Publication type (automated)'),tags('综述或证据综合|可能的原始研究或二次分析|类型未确定','Review or evidence synthesis|Possible original study or secondary analysis|Unclassified'))+
  sel('journal',T('来源期刊','Journal'),C.journals.map((x,i)=>[i,x]))+
  '<label>'+T('文献内容','Search article text')+'<input id="q" autocomplete="off" maxlength="160" type="search" placeholder="Skyra"></label></div><details id="research-more"><summary>'+T('研究细则','Research details')+'</summary><div class="filters advanced-tax">'+['analysis','purpose','source','analysisRole','time','environment','evidence'].map(taxonomyMarkup).join('')+'</div></details><div class="actions"><label><input id="cross" type="checkbox"> '+T('仅显示跨领域子项','Show cross-domain nodes only')+'</label><label><input id="alert" type="checkbox" checked> '+T('排除出版警示','Exclude publication alerts')+'</label></div><p class="hint">'+T('22 组，71 个可重叠标签。新增标签按可用原文匹配，仅作候选。20 个领域下 94 个子项中只有 19 个已有独立索引。新研究设计分类尚未重标，不能从旧混合标签推断精确研究设计。','22 groups, 71 overlapping labels. New labels are provisional text matches. Only 19 of 94 topics have separate index tags. The expanded design framework has not yet been reannotated; mixed legacy labels cannot establish precise study types.')+'</p></details><div class="actions"><button class="primary" type="submit">'+T('搜索','Search')+'</button><button type="button" id="reset">'+T('重置','Reset')+'</button><span role="status" id="msg" class="muted"></span></div></form><div id="results"></div>'
- for(const [id,scope] of [['openAtlas',''],['archiveAtlas','history']])$('#'+id).onclick=()=>{if((state.scope||'')===scope)return;state={scope};selected='';v=null;matrixAxis='legacy';matrixParent='';level=heat=compare=percent=false;history.replaceState(null,'',location.pathname+location.hash);render()}
+ for(const [id,scope] of [['openAtlas',''],['archiveAtlas','history']])$('#'+id).onclick=()=>{if((state.scope||'')===scope)return;state={scope};selected='';v=null;matrixAxis='legacy';matrixParent='';evSet.clear();evidenceView=false;rankAll=false;branch='';level=heat=compare=percent=false;history.replaceState(null,'',location.pathname+location.hash);render()}
  for(let k of selectIds)$('#'+k).value=state[k]||'';initTax();initExtra()
  $('#cross').checked=!!state.cross;$('#alert').checked=state.alert!==false;$('#more').open=!!(state.journal||state.cross||state.type||state.q||!$('#alert').checked||Object.keys(taxAxes).some(a=>!['design','model'].includes(a)&&((state.taxa||{})[a]||[]).length));$('#research-more').open=Object.keys(taxAxes).some(a=>!['design','model'].includes(a)&&((state.taxa||{})[a]||[]).length)
  facets()
@@ -96,17 +96,61 @@ function render(){
  $('#q').insertAdjacentHTML('afterend','<small>'+ (ready?T('标题及标识 '+fmt(publicCount)+'；仅开放全文子集有摘要、关键词和正文。','Title and identifiers: '+fmt(publicCount)+'; abstracts, keywords and body text only in the open-text subset.'):T('开放索引未加载，暂不可查原文。','Open index unavailable.'))+'</small>')
  $('#q').insertAdjacentHTML('afterend','<p class="hint">'+T('基础题录来源：美国国家医学图书馆（NLM）。数据快照截至 2026-12-30，非 NLM 最新完整记录；NLM/NIH 未为本项目背书。出版警示仅限已存来源筛查。','Citation source: U.S. National Library of Medicine (NLM). Snapshots through 30 December 2026 may be incomplete or out of date; no NLM/NIH endorsement. Publication-alert checks are limited to stored sources.')+' <a href="https://www.nlm.nih.gov/databases/download.html" target="_blank" rel="noreferrer">'+T('数据条款','Data terms')+'</a></p>')
  $('#q').disabled=!ready
- $('#filters').onsubmit=e=>{e.preventDefault();let next=formState()
+ $('#filters').onsubmit=e=>{e.preventDefault();branch='';let next=formState()
  if(next.from&&next.to&&next.from>next.to){$('#msg').textContent=T('年份顺序有误，保留上次结果。','Invalid year range. Previous results retained.');return}
  if(next.scope==='history'&&useOpen(next)){next.scope='';state=next;v=null;selected='';level=!!(state.cross||selectedTopics(state).some(k=>k.includes('.')));render();return}state=next;v=null;selected='';level=!!(state.cross||selectedTopics(state).some(k=>k.includes('.')));facets();update()}
- $('#reset').onclick=()=>{state={scope:state.scope||''};matrixAxis='legacy';matrixParent='';level=heat=compare=percent=false;selected='';v=null;history.replaceState(null,'',location.pathname+location.hash);render()}
+ $('#reset').onclick=()=>{state={scope:state.scope||''};matrixAxis='legacy';matrixParent='';evSet.clear();evidenceView=false;rankAll=false;branch='';level=heat=compare=percent=false;selected='';v=null;history.replaceState(null,'',location.pathname+location.hash);render()}
  update()
 }
+let evidenceView=false,evSet=new Set(),rankAll=false,branch='',baseRows=[]
+const relData={}
+const evidenceNames=()=>tags('待评价|L1 仅提及|L2 实际测量|L3 统计检验|L4 实验检验','Unassessed|L1 Mention|L2 Measurement|L3 Statistical test|L4 Experimental test')
+function rels(r){
+ if(!(useOpen(state)))return []
+ let key=docs[r[11]]?.[1],a=relData[key]||[]
+ return a.filter(x=>(!state.topic||x[1]===state.topic)&&(!state.domain||x[1].split('.')[0]===state.domain)&&(!conditionChoices(state).length||conditionChoices(state).some(i=>x[2].includes(i))))
+}
+function eligible(r){if(!evSet.size)return true;let a=rels(r);return a.length?a.some(x=>evSet.has(x[0])):evSet.has(0)}
+function evUI(){
+ let count=[0,0,0,0,0]
+ for(let r of baseRows){let a=rels(r);if(!a.length)count[0]++;else for(let k of new Set(a.map(x=>x[0])))count[k]++}
+ const btn=(k,l)=>'<button data-ev="'+k+'" aria-pressed="'+(k<0?!evSet.size:evSet.has(k))+'">'+esc(l)+'</button>'
+ const labels=evidenceNames()
+ $('#evbar').innerHTML='<div class="actions">'+btn(-1,T('全部','All')+' · '+fmt(baseRows.length))+[1,2,3,4,0].map(i=>btn(i,labels[i]+' · '+fmt(count[i]))).join('')+'</div><p class="hint">'+T('按已标注关系筛选论文，可多选。待评价不等于仅提及。图中其他标签仍表示共现。','Filter papers by annotated relations. Select multiple levels. Unassessed is distinct from mention. Other tags still indicate co-occurrence.')+'</p>'
+ $('#evbar').querySelectorAll('button').forEach(b=>b.onclick=()=>{let k=+b.dataset.ev;if(k<0)evSet.clear();else if(evSet.has(k))evSet.delete(k);else evSet.add(k);selected='';show()})
+ if(!evidenceView)return
+ let entries=rows.flatMap(r=>rels(r).filter(x=>!evSet.size||evSet.has(x[0])).map(x=>[r,x]))
+ $('#view').innerHTML='<h2>'+T('关系证据','Evidence by relationship')+'</h2><p>'+T('当前筛选有可用关系标注的记录','Records with available annotations')+' · '+fmt(baseRows.length-count[0])+' / '+fmt(baseRows.length)+'</p><p>'+T('L3 包括未检出差异的统计检验。L4 要求干预、对照和目标结局测量，方向另记。零条仅表示尚无对应标注。','L3 includes null results. L4 requires intervention, comparator and measured outcome. Direction is separate. Zero means no matching annotation.')+'</p>'+entries.map(([r,x])=>'<p><b>'+labels[x[0]]+' · '+x[1]+' · PMID '+esc(docs[r[11]][1])+'</b><br>'+esc(T(x[3],x[4]))+'</p>').join('')
+}
+function ranking(){
+ const here=$('#ranking')
+ const allRows=[...new Map(rows.map((r,i)=>[(useOpen(state))?(docs[r[11]]?.[1]||'row'+i):i,r])).values()]
+ const counts=new Map();let missing=0
+ for(const r of allRows){
+  const keys=new Set(level?r[6].filter(k=>!state.cross||by(k)?.cross):r[5].map(i=>'M'+i))
+  if(!keys.size)missing++
+  for(let k of keys)counts.set(k,(counts.get(k)||0)+1)
+ }
+ let ordered=[...counts].filter(([k])=>!level||!branch||k.split('.')[0]===branch).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'en',{numeric:true}))
+ const span=(state.from||T('最早','Earliest'))+(state.from&&state.from===state.to?'':' – '+(state.to||T('最新','Latest')))
+ let max=ordered[0]?.[1]||1,shown=rankAll?ordered:ordered.slice(0,10)
+ here.innerHTML='<div class="row"><h2>'+T('发文量排名','Publication volume')+' · '+esc(span)+'</h2><div class="actions"><button id="nowYear">'+T('仅今年','This year')+'</button><button id="rankCsv">CSV ↓</button></div></div><div class="actions"><button id="rDom" aria-pressed="'+(!level)+'" '+(state.cross?'disabled':'')+'>'+T('领域','Domains')+'</button><button id="rFine" aria-pressed="'+level+'">'+T('细分主题','Indexed topics')+'</button>'+(level?'<select id="branch" aria-label="Domain">'+options(domains.map(n=>[n.code,title(n)]),T('所有领域','All domains'))+'</select>':'')+'</div><p class="hint">'+T('当前结果','Current results')+' '+fmt(allRows.length)+' · '+T('该层级无标签','Untagged at this level')+' '+fmt(missing)+' · '+T('每项按记录去重，可跨项。条长相对第一名，百分比以当前全部结果为分母。仅代表本库覆盖，非全领域热度。','Distinct records per category. Categories overlap. Bars scale to the leader. Percentages use all matched records. Coverage is limited to this index.')+'</p>'+
+ shown.map(([k,n],i)=>'<button class="rankLine" data-key="'+k+'"><span>'+String(1+ordered.findIndex(x=>x[1]===n)).padStart(2,'0')+'</span><span>'+esc(title(by(k)))+'<i><em style="width:'+100*n/max+'%"></em></i></span><strong>'+fmt(n)+'<small>'+(100*n/allRows.length).toFixed(1)+'%</small></strong></button>').join('')+
+ (!shown.length?'<p>'+T('该范围没有已标注记录。','No tagged records in this range.')+'</p>':'')+(ordered.length>10?'<button id="expandRank">'+(rankAll?T('只看前十','Top 10'):T('显示全部','Show all')+' · '+ordered.length)+'</button>':'')
+ if($('#branch')){$('#branch').value=branch;$('#branch').onchange=e=>{branch=e.target.value;rankAll=false;ranking()}}
+ if($('#expandRank'))$('#expandRank').onclick=()=>{rankAll=!rankAll;ranking()}
+ for(const [id,f] of [['rDom',false],['rFine',true]])$('#'+id).onclick=()=>{level=f;branch='';selected='';show()}
+ $('#nowYear').onclick=()=>{let y=String(new Date().getFullYear());if(!Array.from($('#from').options).some(o=>o.value===y)){here.insertAdjacentHTML('beforeend','<p>'+T('当前年份未建索引','Current year not indexed')+'</p>');return}$('#from').value=$('#to').value=y;$('#filters').requestSubmit()}
+ $('#rankCsv').onclick=()=>{let csv=[['period','code','topic','records','denominator','percent','untagged'],...ordered.map(([k,n])=>[span,k,name(by(k)),n,allRows.length,(100*n/allRows.length).toFixed(3),missing])].map(a=>a.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='Atlas-'+(state.from||'all')+'-'+(state.to||'all')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+ bind(here)
+}
+
 function gridCompare(){
  const chosen=conditionChoices(state),ids=chosen.length?chosen:useOpen(state)?[...new Set(sets.flat())]:Array.from({length:21},(_,i)=>i)
  const selectedCodes=selectedTopics(state),nodes=(level?exact:domains).filter(n=>(!state.cross||n.cross)&&(!selectedCodes.length||selectedCodes.some(k=>level?(k.includes('.')?k===n.code:k===n.code.split('.')[0]):k.split('.')[0]===n.code)))
  const groups=ids.map(i=>({i,n:0,counts:{}})),lookup=Object.fromEntries(groups.map(x=>[x.i,x]))
- for(let r of matches({...state,topic:'',domain:'',extraTopics:[]})){
+ for(let r of matches({...state,topic:'',domain:'',extraTopics:[]}).filter(eligible)){
   for(let i of r[1]){let g=lookup[i];if(!g)continue;g.n++
    for(let id of level?r[6]:r[5]){let k=level?id:'M'+id;g.counts[k]=(g.counts[k]||0)+1}
   }
@@ -130,19 +174,20 @@ function update(){
  if(!ready&&(state.q||extended(state)||state.scope!=='history')){$('#results').textContent=T('开放索引加载失败，请刷新。','Open index failed to load. Please reload.');return}
  if(useOpen(state) && Object.values(state.taxa||{}).some(ids=>ids.length)){ $('#results').textContent=T('开放论文尚无研究细则索引，请清除研究设计、模型与研究细则后再查。','Study taxonomies are not indexed for open text. Clear study filters to search.');return }
  let pending=unavailable(state);if(pending.length){rows=[];selected='';$('#msg').textContent=T('所选分类尚未索引，未计算结果。','Selected categories are not indexed; no results calculated.');$('#results').innerHTML='<div class="note pending-results"><b>'+T('尚未索引，不能计算','Not indexed — no counts available')+'</b><p>'+pending.map(esc).join(' · ')+'</p><p>'+T('待真实文献重标后可进行交叉查询。这不是零篇文献。可选择现有索引标签继续浏览。','These selections will be searchable after reannotation. This does not mean zero studies. Choose existing indexed labels to continue.')+'</p></div>';return}
- rows=matches(state);$('#msg').textContent=v&&!v.key&&!v.rows?T('该子项没有独立计数，当前显示所属领域。','No separate count. Showing parent domain.'):'';show()
+ baseRows=matches(state);$('#msg').textContent=v&&!v.key&&!v.rows?T('该子项没有独立计数，当前显示所属领域。','No separate count. Showing parent domain.'):'';show()
 }
 function show(){
- res=calc(rows,level,state.cross);let r=res
+ rows=baseRows.filter(eligible);res=calc(rows,level,state.cross);let r=res
  let metrics=tags('匹配记录|命中领域 / 总数|命中子项 / 已索引|当前层级配对','Records|Matched / total domains|Matched / indexed topics|Pairs at this level')
  $('#results').innerHTML='<div class="metrics">'+[rows.length,r.d+' / '+domains.length,r.f+' / '+(useOpen(state)?94:legacyTopics.size),r.edges.length].map((x,i)=>'<div><b>'+fmt(x)+'</b>'+metrics[i]+'</div>').join('')+'</div>'
  $('#results').insertAdjacentHTML('afterbegin','<p class="hint">'+(useOpen(state)?T('统一文献索引 · '+fmt(publicCount)+' 篇（'+fmt(basicCount)+' 基础题录：'+fmt(titleCount)+' 标题初标 / '+fmt(abstractCount)+' 摘要衍生候选；'+fmt(openFullCount)+' 开放全文）· 候选标签，非科学终审','Unified literature index · '+fmt(publicCount)+' papers ('+fmt(basicCount)+' citation-only: '+fmt(titleCount)+' title-derived / '+fmt(abstractCount)+' abstract-derived; '+fmt(openFullCount)+' open text) · Provisional tags, not final scientific review'):T('历史匿名图谱 · 104,212 条，以下为筛选后结果','Historical atlas · 104,212 before filters'))+'</p>')
- excerpts();if(!rows.length){$('#results').innerHTML+='<p class="note">'+T('没有匹配记录。请放宽条件。','No matches. Broaden the filters.')+'</p>';return}
  let yr=Object.entries(r.years),mx=Math.max(...Object.values(r.years))
  $('#results').innerHTML+='<div class="row"><div class="actions"><button id="net" aria-pressed="'+(!heat&&!compare)+'">'+T('共现网络','Network')+'</button><button id="heat" aria-pressed="'+heat+'">'+T('主题交叉热图','Topic comparison')+'</button><button id="compare" aria-pressed="'+compare+'">'+T('疾病 × 机制','Condition × mechanism')+'</button></div><div class="actions"><button id="domains" aria-pressed="'+!level+'">'+T('领域','Domains')+'</button><button id="fine" aria-pressed="'+level+'">'+T('独立子项','Indexed topics')+'</button></div></div><div id="view"></div><div id="detail" tabindex="-1"></div><p class="hint">'+T('本层级没有对应标签的记录：','Records without a tag at this level: ')+fmt(r.unassigned)+' · '+T('已有标签但缺研究设计：','Tagged but lacking a design group: ')+fmt(r.none)+' · <a href="'+link(5)+'">'+T('统计口径','Counting rules')+'</a></p><h2>'+T('匹配记录的发表年份','Publication year of matched records')+'</h2><div class="scroll"><div class="year" style="min-width:'+Math.max(yr.length*44,120)+'px">'+yr.map(([y,n])=>'<div>'+fmt(n)+'<i style="height:'+Math.max(2,100*n/mx)+'px"></i>'+y+'</div>').join('')+'</div>'
  let js=Array(C.journals.length).fill(0);for(let r of rows)js[r[7]]++
  $('#results').insertAdjacentHTML('beforeend','<details><summary>'+T('来源期刊','Journal sources')+' · '+js.filter(Boolean).length+'</summary>'+js.map((v,i)=>[v,i]).filter(([v])=>v).sort((a,b)=>b[0]-a[0]).map(([v,i])=>'<p>'+esc(C.journals[i])+' · '+fmt(v)+'</p>').join('')+'</details>')
- $('#domains').disabled=!!state.cross;for(let k of ['net','heat','compare','domains','fine'])$('#'+k).onclick=()=>{if(['net','heat','compare'].includes(k)){heat=k==='heat';compare=k==='compare';if(compare&&state.topic)level=true}else level=k==='fine';selected='';show()}
+ $('#compare').insertAdjacentHTML('afterend','<button id="evidence" aria-pressed="'+evidenceView+'">'+T('证据','Evidence')+'</button>'); $('#view').insertAdjacentHTML('beforebegin','<section id="evbar"></section>'+(compare?'<section id="ranking"></section>':'')); excerpts();evUI();if(compare)ranking();$('#evidence').onclick=()=>{evidenceView=true;compare=heat=false;selected='';show()}; if(evidenceView)$('#net').setAttribute('aria-pressed','false');
+ $('#domains').disabled=!!state.cross;for(let k of ['net','heat','compare','domains','fine'])$('#'+k).onclick=()=>{if(['net','heat','compare'].includes(k)){evidenceView=false;heat=k==='heat';compare=k==='compare';if(compare&&state.topic)level=true}else level=k==='fine';selected='';show()}
+ if(evidenceView)return; if(!rows.length){$('#view').textContent=T('无匹配记录，请检查筛选及待评价数。','No matching records. Check filters and unassessed coverage.');return}
  if(compare&&level&&state.domain&&!(state.extraTopics||[]).length&&!exact.some(n=>n.code.split('.')[0]===state.domain&&(!state.cross||n.cross))){$('#view').textContent=T('本领域仅有领域统计。','Only domain counts are available here.');return}
  if(!r.nodes.length){$('#view').textContent=T('本层级无可独立统计的标签，请切换层级。','No indexed tags at this level. Switch level.');return}
  if(compare)gridCompare();else if(heat)matrix();else graph()
@@ -154,6 +199,7 @@ function matrix(){
  if(matrixParent&&!parents.some(n=>n.id===matrixParent))matrixParent='';
  const columns=matrixAxis==='legacy'?C.methods.map((m,i)=>({key:String(i),label:name(m),indexed:true,has:r=>r[2].includes(i+1)})):
   (matrixParent?taxChildren(matrixAxis,matrixParent):roots).map(n=>({key:'x'+n.id,label:taxName(n.id),indexed:taxStatus(n.id)!=='unindexed',status:taxStatusText(n.id),has:(r,k)=>taxRecordHas(r,n.id,[k])}));
+ if(matrixAxis==='legacy')columns.push({key:'u',label:T('未分类','Unclassified'),indexed:true,has:r=>!r[2].some(g=>C.methods[g-1])})
  const counts=Object.fromEntries(res.nodes.map(n=>[n.code,columns.map(()=>0)]));
  for(let r of rows)for(let k of level?r[6]:r[5].map(i=>'M'+i))if(counts[k])columns.forEach((c,j)=>{if(c.indexed&&c.has(r,k))counts[k][j]++});
  let mx=Math.max(1,...Object.values(counts).flat());
@@ -166,10 +212,10 @@ function bind(el){el.querySelectorAll('[data-key]').forEach(x=>{x.onclick=()=>in
 function inspect(key,move){
  selected=key
  let [baseKey,di]=key.split('@'),[k,m]=baseKey.split(':'),a=k.split('|'),target=$('#detail'),links=res.edges.filter(([pair])=>pair.split('|').includes(k)),cols=C.methods.map(()=>0)
- let sourceRows=di===undefined?rows:matches({...state,topic:'',domain:'',extraTopics:[]});let list=sourceRows.filter(r=>(di===undefined||r[1].includes(+di))&&a.every(id=>level?r[6].includes(id):r[5].includes(+id.slice(1)))&&(m===undefined||(m[0]==='x'?taxRecordHas(r,m.slice(1),a):r[2].includes(+m+1))))
- for(let r of list)for(let g of r[2])cols[g-1]++
- target.innerHTML='<div class="note"><b>'+(di===undefined?'':disease(+di)+' × ')+a.map(x=>title(by(x))).join(' × ')+(m===undefined?'':' × '+(m[0]==='x'?taxName(m.slice(1)):name(C.methods[m])))+'</b><p>'+fmt(list.length)+T(' 条共同命中记录。仅代表标签共现。',' matching records. Tag overlap alone does not establish an effect.')+'</p><details><summary>'+T('研究设计分布（可重叠）','Study designs (overlap possible)')+'</summary>'+cols.map((x,i)=>name(C.methods[i])+' · '+fmt(x)).join('<br>')+'</details>'+(a.length===1&&m===undefined&&di===undefined?'<h3>'+T('全部共现配对','All shared pairs')+' · '+links.length+'</h3>'+links.map(([p,n])=>'<button class="compact" data-key="'+p+'">'+title(by(p.split('|').find(o=>o!==k)))+' · '+fmt(n)+'</button>').join(' '):'')+'<p><a href="'+'#subset'+'">'+T('核对匿名记录','Inspect anonymous records')+'</a></p><div id="subset"></div></div>'
- let at=0;function cards(){let end=Math.min(at+8,list.length);$('#subset').innerHTML=list.slice(at,end).map(r=>'<p class="muted">'+r[0]+' · '+(r[2].map(g=>name(C.methods[g-1])).join(' / ')||T('设计未分类','Design not assigned'))+' · '+r[5].map(x=>'M'+x).join(', ')+'</p>').join('')+(list.length?'<button id="prev" '+(!at?'disabled':'')+'>←</button> '+(at+1)+'–'+end+' / '+list.length+' <button id="next" '+(end>=list.length?'disabled':'')+'>→</button>':'')
+ let sourceRows=di===undefined?rows:matches({...state,topic:'',domain:'',extraTopics:[]}).filter(eligible);let list=sourceRows.filter(r=>(di===undefined||r[1].includes(+di))&&a.every(id=>level?r[6].includes(id):r[5].includes(+id.slice(1)))&&(m===undefined||(m==='u'?!r[2].some(g=>C.methods[g-1]):m[0]==='x'?taxRecordHas(r,m.slice(1),a):r[2].includes(+m+1))))
+ for(let r of list)for(let g of r[2])if(C.methods[g-1])cols[g-1]++
+ target.innerHTML='<div class="note"><b>'+(di===undefined?'':disease(+di)+' × ')+a.map(x=>title(by(x))).join(' × ')+(m===undefined?'':' × '+(m==='u'?T('未分类','Unclassified'):m[0]==='x'?taxName(m.slice(1)):name(C.methods[m])))+'</b><p>'+fmt(list.length)+T(' 条共同命中记录。仅代表标签共现。',' matching records. Tag overlap alone does not establish an effect.')+'</p><details><summary>'+T('研究设计分布（可重叠）','Study designs (overlap possible)')+'</summary>'+cols.map((x,i)=>name(C.methods[i])+' · '+fmt(x)).join('<br>')+'</details>'+(a.length===1&&m===undefined&&di===undefined?'<h3>'+T('全部共现配对','All shared pairs')+' · '+links.length+'</h3>'+links.map(([p,n])=>'<button class="compact" data-key="'+p+'">'+title(by(p.split('|').find(o=>o!==k)))+' · '+fmt(n)+'</button>').join(' '):'')+'<p><a href="'+'#subset'+'">'+T('核对匿名记录','Inspect anonymous records')+'</a></p><div id="subset"></div></div>'
+ let at=0;function cards(){let end=Math.min(at+8,list.length);$('#subset').innerHTML=list.slice(at,end).map(r=>'<p class="muted">'+r[0]+' · '+(r[2].filter(g=>C.methods[g-1]).map(g=>name(C.methods[g-1])).join(' / ')||T('设计未分类','Design not assigned'))+' · '+r[5].map(x=>'M'+x).join(', ')+'</p>').join('')+(list.length?'<button id="prev" '+(!at?'disabled':'')+'>←</button> '+(at+1)+'–'+end+' / '+list.length+' <button id="next" '+(end>=list.length?'disabled':'')+'>→</button>':'')
  if(list.length){$('#prev').onclick=()=>{at-=8;cards()};$('#next').onclick=()=>{at+=8;cards()}}}
  $('#detail a').onclick=e=>{e.preventDefault();cards()};$('#detail a').href='#subset'
  bind(target);if(!heat&&!compare)paint()
@@ -285,5 +331,7 @@ let ready=false,docs=[],openRows=[]
  }
  apply94(r,d);openRows=r;docs=d;textIndex=d.map(x=>[...x[0],String(x[1]),x[2]||'']);ready=true
  }catch(e){console.warn('Open text unavailable')}
+ if(params.get('view')==='ranking'){compare=true;const y=params.get('year');if(/^20[0-9]{2}$/.test(y)&&openRows.some(r=>String(r[0])===y))state={from:y,to:y}}
  start()
+ if(compare)requestAnimationFrame(()=>document.querySelector('#ranking')?.scrollIntoView())
 })()
