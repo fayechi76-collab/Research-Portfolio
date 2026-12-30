@@ -4,8 +4,8 @@ const scope=['遗传与表达调控。家族史本身不能证明遗传效应。
 const boundary=()=>tags(...scope)
 const jump=k=>'<a href="'+link(1,'?node='+k)+'">'+k+' ↗</a>',p=x=>'<p>'+x+'</p>',h=x=>'<h2>'+x+'</h2>',lead=x=>'<h1>'+x+'</h1>',note=x=>'<div class="note">'+x+'</div>'
 function atlasProgress(){
- const metrics=[['16,538',T('已取得并初标的题录','Records indexed with provisional tags')],['15,825',T('可用摘要','Abstracts available')],['481',T('已定位段落的全文','Full texts indexed by passage')],['476',T('已核对的原版 PDF','Source PDFs verified')]]
- return '<section>'+h(T('文献整理进度 · 2026 年 12 月 29 日','Evidence collection · 29 December 2026'))+'<div class="metrics">'+metrics.map(([n,l])=>'<div><b>'+n+'</b>'+l+'</div>').join('')+'</div>'+p(T('扩大检索后，已按 PubMed 编号去重，得到 2,118,138 条候选记录。下列工作仍在进行：核对研究设计、查阅原文、区分关联与因果。以上数字有重叠，不能相加。','The expanded search identified 2,118,138 distinct candidate PubMed IDs. Review of study design, source passages and causal claims is ongoing. The counts above overlap.'))+'</section>'
+ const metrics=[['2,749',T('公开可交叉检索文献','Public searchable literature')],['2,417',T('仅基础题录','Citation-only records')],['332',T('开放全文索引','Open-text records')],['0',T('研究者科学终审','Final researcher approvals')]]
+ return '<section>'+h(T('文献整理进度 · 2026 年 12 月 30 日','Evidence collection · 30 December 2026'))+'<div class="metrics">'+metrics.map(([n,l])=>'<div><b>'+n+'</b>'+l+'</div>').join('')+'</div>'+p(T('第一层基础题录与开放全文统一搜索。标题标签为候选，不是证实因果。历史宽检索有 2,147,642 个候选编号（不是已读论文）。第二层内容精标与第三层科学评价继续进行；公开只提供精选证据示例。','Basic citations and open text share a single search index. Title-derived labels are provisional, not verified causal evidence. Historical retrieval has 2,147,642 candidate IDs, not papers read. Detailed tagging and scientific evaluation remain in progress; public examples are selected.'))+p(T('基础题录来源：美国国家医学图书馆（NLM）。数据快照可能不完整或已更新，NLM/NIH 未为本项目背书。','Citation source: U.S. National Library of Medicine (NLM). Snapshots may be incomplete or out of date; no NLM/NIH endorsement.'))+'</section>'
 }
 function sourceExamples(){
  const source=(pmid,pmc,doi,ref,title,body)=>{
