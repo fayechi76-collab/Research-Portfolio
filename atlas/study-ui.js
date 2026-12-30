@@ -8,6 +8,26 @@ function taxStatusText(id){
  return v==='unindexed'?T('尚未索引','Not indexed'):v==='legacy'?T('现有标签','Existing tag'):v==='partial'?T('部分索引','Partial index'):T('已索引','Indexed');
 }
 function taxOpt(n){return '<option value="'+esc(n.id)+'">'+esc(name(n))+' · '+taxStatusText(n.id)+'</option>'}
+function updateStudyFacetCounts(s){
+ for(let axis of ['design','model']){
+  let el=$('#tax-'+axis);if(!el)continue;
+  const unified=useOpen(s)||s.scope!=='history';
+  const base={...s,scope:unified?'':'history',taxa:{...(s.taxa||{}),[axis]:[]}};
+  // When inspecting novel facets, use unified collection. Legacy options are unavailable there.
+  const blocked=unavailable(base).length;
+  const rs=blocked?[]:matches(base);
+  const c={};
+  if(unified&&!blocked)for(const r of rs){const seen=new Set((r[10]?.[axis]||[]).flatMap(taxPath));for(const id of seen)c[id]=(c[id]||0)+1}
+  for(const opt of el.querySelectorAll('option[value]')){
+   const id=opt.value,n=studyNodes[id];if(!n||n.axis!==axis)continue;
+   if(!unified&&!n.legacy){opt.textContent=name(n)+' · '+T('统一库候选','Unified index only');continue}
+   if(unified&&n.legacy){opt.textContent=name(n)+' · '+T('历史库','Historical only');continue}
+   if(!blocked&&unified&&taxStatus(id)==='partial')opt.textContent=name(n)+' · '+fmt(c[id]||0)+T('（候选，部分）',' (partial candidates)');
+   else if(!blocked&&!unified&&n.legacy)opt.textContent=name(n)+' · '+fmt(rs.filter(r=>taxRecordHas(r,id)).length);
+   else opt.textContent=name(n)+' · '+taxStatusText(id)
+  }
+ }
+}
 const unselected=(s)=>'<option value="">'+esc(s)+'</option>';
 function taxonomyMarkup(axis){return '<div class="tax-picker" id="tax-'+axis+'"></div>'}
 function readTax(){

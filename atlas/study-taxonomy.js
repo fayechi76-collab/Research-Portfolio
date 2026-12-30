@@ -102,7 +102,7 @@ function taxRecordHas(r,id,topics=[],mode='all'){
  }
  return has((r[10]||{})[n.axis]);
 }
-function taxPending(s){return Object.values(s.taxa||{}).flat().filter(id=>taxStatus(id)==='unindexed')}
+function taxPending(s){return Object.values(s.taxa||{}).flat().filter(id=>taxStatus(id)==='unindexed'||(useOpen(s)&&studyNodes[id]?.legacy))}
 function taxPredicate(s){
  const axes=Object.entries(s.taxa||{}).filter(([,ids])=>ids.length),topics=selectedTopics(s);
  return r=>axes.every(([axis,ids])=>{const test=id=>taxRecordHas(r,id,topics,s.topicMode);return (s.taxModes||{})[axis]==='all'?ids.every(test):ids.some(test)});
